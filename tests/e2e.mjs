@@ -106,6 +106,15 @@ try {
     assert.equal(await text(page, '#impact-num'), '0');
   });
 
+  await step('the reminder sits above Your Impact, and no badges show until one is earned', async () => {
+    const tops = await page.evaluate(() => ['#reminder', '#impact'].map((s) => document.querySelector(s).getBoundingClientRect().top));
+    assert.ok(tops[0] < tops[1], 'the reminder comes first');
+    assert.ok(await page.locator('#reminder').isVisible());
+    assert.equal(await page.locator('#impact .badge').count(), 0);
+    assert.doesNotMatch(await text(page, '#impact'), /Badges|First Step|Perfect Day|10 Calls/);
+    assert.ok(await page.locator('#badge-pop').isHidden());
+  });
+
   await step('the gallery shows 1 post at a time, with a placeholder until a ZIP code is entered', async () => {
     assert.equal(await page.locator('.slide').count(), 1);
     assert.equal(await text(page, '#gallery-count'), 'Post 1 of 14');
@@ -202,7 +211,7 @@ try {
     await startSteps(page);
     await page.click('[data-do="confirm"]');
     await page.waitForSelector('#posted');
-    assert.match(await text(page, '#posted'), /Thank You for Speaking Up!.*1 action taken so far.*New badge: First Step/);
+    assert.match(await text(page, '#posted'), /Thank You for Speaking Up!.*1 action taken so far.*Badge Unlocked!.*First Step You took your first action\./);
     assert.ok(await page.locator('#post-modal .confetti__bit').count() > 0, 'confetti shows inside the pop-up');
     assert.match(await text(page, '#tab-x'), /Shared/);
     assert.match(await text(page, '#meter'), /1 of 7 done today/);
@@ -210,6 +219,9 @@ try {
     assert.ok((await saved(page)).days['2026-12-02'].done.social > 0);
     assert.deepEqual(await saved(page, 'asapToolkit.shares'), { 'asap-thank-cosponsor:x': '2026-12-02' });
     assert.ok(await page.locator('.thumb.is-shared[data-thumb="asap-thank-cosponsor"]').count());
+    // The badge is now listed in Your Impact, and it is the only one there.
+    assert.match(await text(page, '#impact'), /Badges First Step You took your first action\./);
+    assert.equal(await page.locator('#impact .badge').count(), 1);
   });
 
   await step('the same post on another platform is another post on the tally', async () => {
@@ -263,12 +275,19 @@ try {
     assert.deepEqual(await saved(page, 'asapToolkit.shares'), {});
     assert.equal(await page.locator('.thumb.is-shared').count(), 0);
     assert.equal(await text(page, '[data-open-post]'), 'Share This Post');
+    assert.equal(await page.locator('#impact .badge').count(), 0, 'a badge that is no longer earned goes away');
   });
 
   await step('a post made some other way can be checked off by hand', async () => {
     await page.click('[data-done="social"]');
     assert.match(await text(page, '#social-foot'), /Posted today/);
-    assert.match(await text(page, '#toast'), /New badge: First Step\./);
+    // The badge pops up in a card of its own, and joins the list in Your Impact.
+    assert.ok(await page.locator('#badge-pop.is-visible').count());
+    assert.match(await text(page, '#badge-pop'), /Badge Unlocked! First Step You took your first action\./);
+    assert.match(await text(page, '#toast'), /Next: Call Your Members of Congress/);
+    assert.equal(await page.locator('#impact .badge.is-new[data-badge="first-step"]').count(), 1);
+    await page.click('[data-close-badge-pop]');
+    assert.equal(await page.locator('#badge-pop.is-visible').count(), 0);
     assert.ok(await page.locator('#action-social.is-done').count());
     assert.equal(await text(page, '#impact-num'), '1');
   });
@@ -286,7 +305,11 @@ try {
 
   await step('the invitation carries this page\'s address', async () => {
     await page.click('[data-done="letter"]');
-    assert.match(await text(page, '#toast'), /New badge: Triple Play\./);
+    assert.match(await text(page, '#badge-pop'), /Badge Unlocked! Triple Play You posted, called \+ wrote in 1 day\./);
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#impact .badge')].map((b) => b.dataset.badge)), ['first-step', 'triple-play']);
+    // The card puts itself away.
+    await page.clock.runFor(9000);
+    assert.equal(await page.locator('#badge-pop.is-visible').count(), 0);
     assert.equal(await page.getAttribute('[data-toggle="share"]', 'aria-expanded'), 'true');
     const message = await text(page, '#share-box .script__lines');
     assert.ok(message.includes(BASE));
@@ -301,7 +324,7 @@ try {
     assert.match(await text(page, '#action-bonus'), /Extra Credit.*Add a Daily Reminder/);
     await page.click('[data-done="bonus"]');
     await page.waitForSelector('#done-dialog[open]');
-    assert.match(await text(page, '#done-dialog'), /You Finished Today.s Checklist!.*7 actions taken so far.*New badge: Perfect Day/);
+    assert.match(await text(page, '#done-dialog'), /You Finished Today.s Checklist!.*7 actions taken so far.*Badge Unlocked!.*Perfect Day You checked off every action in 1 day\./);
     assert.equal((await saved(page)).days['2026-12-02'].perfect, true);
     assert.match(await text(page, '#meter'), /7 of 7 done today/);
   });
@@ -325,6 +348,17 @@ try {
     assert.ok(body.includes(BASE));
   });
 
+  await step('once the reminder is set its panel goes away, and can be asked back', async () => {
+    assert.ok(await page.locator('#reminder').isHidden());
+    assert.equal((await saved(page, 'asapToolkit.prefs')).reminderSet, true);
+    assert.match(await text(page, '#toast'), /Reminder ready/);
+    assert.equal(await text(page, '[data-fid="reminder-again"]'), 'Set Up the Daily Reminder Again');
+    await page.click('[data-fid="reminder-again"]');
+    assert.ok(await page.locator('#reminder').isVisible());
+    assert.ok(await page.locator('#reminder-again').isHidden());
+    assert.equal(await page.locator('[data-remind="google"]').count(), 1);
+  });
+
   await step('at midnight the checklist starts fresh and the tally stays', async () => {
     await page.clock.fastForward(14 * 60 * 60 * 1000); // past midnight, into December 3
     await page.clock.runFor(1500);
@@ -346,10 +380,15 @@ try {
       'asapToolkit.me': { zip: '62701', state: 'IL', district: '13' },
       'asapToolkit.shares': { 'asap-thank-cosponsor:x': '2026-12-02', 'asap-poll:facebook': '2026-12-02' },
       'asapToolkit.record': { v: 1, days: { '2026-12-02': { done: { social: 1, 'social-2': 2 }, perfect: false } } },
+      'asapToolkit.prefs': { reminderSet: true },
     };
     const { ctx: c, page: p, errors: e } = await open('2026-12-03T09:00:00-06:00', { storage });
     await p.waitForSelector('.members');
     assert.match(await text(p, '#zip-box'), /Rep\. Nikki Budzinski/);
+    // The reminder was set on an earlier visit, so its panel stays away.
+    assert.ok(await p.locator('#reminder').isHidden());
+    assert.ok(await p.locator('[data-fid="reminder-again"]').isVisible());
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#impact .badge')].map((b) => b.dataset.badge)), ['first-step']);
     assert.equal(await text(p, '#impact-num'), '2');
     assert.match(await text(p, '.impact__types'), /2 Posts/);
     const order = await p.evaluate(() => [...document.querySelectorAll('.thumb')].map((b) => b.dataset.thumb));

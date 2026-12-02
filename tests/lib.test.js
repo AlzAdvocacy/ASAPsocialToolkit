@@ -155,8 +155,13 @@ test('badges are earned from the record', () => {
   assert.ok(!earned(state, '2026-12-05').includes('posts-5'));
   state = checkAll(state, '2026-12-05', ['social-2']);
   assert.ok(earned(state, '2026-12-05').includes('posts-5'));
-  // Every badge has a name and directions in the content file.
-  for (const badge of badges(state, '2026-12-05')) assert.ok(CONTENT.badges[badge.id]?.name, badge.id);
+  // Every badge has a name, and a line saying what earned it, in the content file.
+  for (const badge of badges(state, '2026-12-05')) {
+    assert.ok(CONTENT.badges[badge.id]?.name, badge.id);
+    assert.match(CONTENT.badges[badge.id].did, /^You /, badge.id);
+  }
+  assert.equal(CONTENT.badgeUnlocked(1), 'Badge Unlocked!');
+  assert.equal(CONTENT.badgeUnlocked(2), 'Badges Unlocked!');
 });
 
 test('a damaged saved record is cleaned up, not trusted', () => {

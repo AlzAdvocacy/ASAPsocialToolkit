@@ -61,7 +61,12 @@ let shares = preview ? {} : cleanShareLog(readJson(SHARES_KEY, {}));
 let today = preview || dayKey();
 let over = false;
 
-const ui = { open: new Set(), shareTab: 'text' };
+const ui = {
+  open: new Set(),
+  shareTab: 'text',
+  showReminder: false, // true when the advocate asks for the reminder panel back
+  freshBadges: new Set(), // badges earned by the latest check-off, so they can arrive with a flourish
+};
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const deadlineMs = new Date(CONFIG.deadline).getTime();
 
@@ -88,6 +93,9 @@ function cleanPrefs(saved) {
     // True for advocates in D.C. or a U.S. territory, who have 1 office to call.
     oneCall: p.oneCall === true,
     remindAt: /^\d{2}:\d{2}$/.test(p.remindAt) ? p.remindAt : '',
+    // True once the advocate has added the daily reminder to a calendar.
+    // The reminder panel then stays out of the way.
+    reminderSet: p.reminderSet === true,
   };
 }
 
@@ -181,7 +189,6 @@ function renderHero() {
   }
   $('#today').hidden = over;
   $('#more').hidden = over;
-  $('#reminder').hidden = over;
   $('#layout').classList.toggle('is-over', over);
 }
 
@@ -842,8 +849,8 @@ function renderPosted({ focus } = {}) {
       <h3 class="cheer__title">${esc(words.title)}</h3>
       <p>${esc(words.text)}</p>
       <p class="cheer__total"><strong>${total.toLocaleString('en-US')}</strong> ${esc(CONTENT.impact.totalLabel(total))} so far</p>
-      ${m.cheer.earned.length ? `<p class="cheer__badges">${esc(CONTENT.newBadge)}<strong>${esc(m.cheer.earned.join(' + '))}</strong></p>` : ''}
-      ${m.cheer.perfectNow ? `<p class="cheer__badges">${esc(words.dayDone)}</p>` : ''}
+      ${newBadgesHtml(m.cheer.earned)}
+      ${m.cheer.perfectNow ? `<p class="cheer__note">${esc(words.dayDone)}</p>` : ''}
       ${others.length ? `
         <h4 class="posted__sub">${esc(words.moreTitle)}</h4>
         <p>${esc(words.moreText)}</p>
@@ -992,9 +999,10 @@ function confirmShare() {
   shares[`${m.post.id}:${m.platform}`] = today;
   saveShares();
 
-  const earned = newBadges(before, record, today).map((id) => CONTENT.badges[id].name);
+  const earned = newBadges(before, record, today);
   const perfectNow = Boolean(record.days[today]?.perfect && !before.days[today]?.perfect);
   m.cheer = { earned, perfectNow };
+  ui.freshBadges = new Set(earned);
   // Have the next action open and waiting when the pop-up closes.
   const next = nextToDo();
   if (next) ui.open.add(next.key);
@@ -1136,6 +1144,23 @@ function renderActions() {
 
 // ---- impact
 
+/** A list of earned badges. Ones in `fresh` were just earned and arrive with a flourish. */
+function badgeListHtml(ids, { fresh = new Set() } = {}) {
+  return `<ul class="badges">${ids.map((id) => {
+    const copy = CONTENT.badges[id];
+    return `<li class="badge${fresh.has(id) ? ' is-new' : ''}" data-badge="${esc(id)}">
+      <span class="badge__icon">${icon(BADGE_ICONS[id], 22)}</span>
+      <span class="badge__text"><strong>${esc(copy.name)}</strong> <span>${esc(copy.did)}</span></span>
+    </li>`;
+  }).join('')}</ul>`;
+}
+
+/** What a pop-up shows when badges were just earned: a heading and the badges themselves. */
+function newBadgesHtml(ids) {
+  if (!ids.length) return '';
+  return `<div class="cheer__badges"><p class="cheer__badges-title">${esc(CONTENT.badgeUnlocked(ids.length))}</p>${badgeListHtml(ids)}</div>`;
+}
+
 function renderImpact() {
   const words = CONTENT.impact;
   const { total, byType } = tally(record);
@@ -1152,14 +1177,8 @@ function renderImpact() {
       <span class="day__dot" aria-hidden="true">${count ? icon('check', 16) : dayNum}</span>
     </li>`;
   }).join('');
-  const badgeList = badges(record, today).map((badge) => {
-    const copy = CONTENT.badges[badge.id];
-    const progress = !badge.earned && badge.progress && badge.progress[0] > 0 ? ` (${badge.progress[0]} of ${badge.progress[1]})` : '';
-    return `<li class="badge${badge.earned ? ' is-earned' : ''}">
-      <span class="badge__icon">${icon(badge.earned ? BADGE_ICONS[badge.id] : 'lock', 22)}</span>
-      <span class="badge__text"><strong>${esc(copy.name)}</strong><span>${badge.earned ? 'Earned' : `${esc(copy.how)}${progress}`}</span></span>
-    </li>`;
-  }).join('');
+  // Badges stay out of sight until they are earned.
+  const earned = badges(record, today).filter((badge) => badge.earned).map((badge) => badge.id);
 
   $('#impact').innerHTML = `
     <h2 class="section-title" id="impact-title">${esc(words.title)}</h2>
@@ -1169,10 +1188,11 @@ function renderImpact() {
     ${streakText ? `<p class="impact__streak${run.doneToday || over ? ' is-on' : ''}">${icon('flame', 20)}<span>${esc(streakText)}</span></p>` : ''}
     <h3 class="panel__sub">${esc(words.daysTitle)}</h3>
     <ol class="days">${days}</ol>
-    <h3 class="panel__sub">${esc(words.badgesTitle)}</h3>
-    <ul class="badges">${badgeList}</ul>
-    <button type="button" class="alz-btn alz-btn--primary alz-btn--md alz-btn--block" data-open-card data-fid="open-card">${esc(words.cardButton)}</button>
+    ${earned.length ? `<h3 class="panel__sub">${esc(words.badgesTitle)}</h3>${badgeListHtml(earned, { fresh: ui.freshBadges })}` : ''}
+    <button type="button" class="alz-btn alz-btn--primary alz-btn--md alz-btn--block impact__card" data-open-card data-fid="open-card">${esc(words.cardButton)}</button>
     <p class="panel__note">${esc(words.note)}</p>`;
+  // The flourish is for the moment a badge is earned, not for every redraw after it.
+  ui.freshBadges = new Set();
 }
 
 // ---- reminder
@@ -1182,8 +1202,16 @@ function reminderTime() {
   return { hour, minute };
 }
 
+/** The reminder panel steps aside after the deadline, and once the advocate has set their reminder. */
+const reminderHidden = () => over || (prefs.reminderSet && !ui.showReminder);
+
 function renderReminder() {
   const words = CONTENT.reminder;
+  $('#reminder').hidden = reminderHidden();
+  // A quiet way to bring the panel back, for an advocate who needs the reminder again.
+  const again = $('#reminder-again');
+  again.hidden = over || !prefs.reminderSet || ui.showReminder;
+  again.innerHTML = again.hidden ? '' : `<button type="button" class="alz-btn alz-btn--ghost alz-btn--sm" data-jump="reminder" data-fid="reminder-again">${icon('calendar', 16)}<span>${esc(words.again)}</span></button>`;
   const { hour, minute } = reminderTime();
   const first = firstReminderDay({ today, lastDay: CONFIG.lastDay, hour, minute, now: new Date() });
   $('#reminder').innerHTML = `
@@ -1258,21 +1286,42 @@ function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+/** A card that pops up with the badges just unlocked, then puts itself away. */
+let badgePopTimer = null;
+function badgePop(ids) {
+  const el = $('#badge-pop');
+  if (el.parentElement !== topLayer()) topLayer().appendChild(el);
+  el.innerHTML = `
+    <div class="badgepop__card">
+      <p class="badgepop__title">${esc(CONTENT.badgeUnlocked(ids.length))}</p>
+      ${badgeListHtml(ids)}
+      <button type="button" class="alz-iconbtn alz-iconbtn--sm badgepop__close" data-close-badge-pop aria-label="Close">${icon('close', 18)}</button>
+    </div>`;
+  el.classList.add('is-visible');
+  clearTimeout(badgePopTimer);
+  badgePopTimer = setTimeout(hideBadgePop, 8000);
+}
+function hideBadgePop() {
+  clearTimeout(badgePopTimer);
+  $('#badge-pop').classList.remove('is-visible');
+}
+
 function celebrate(actionId, before) {
-  const earned = newBadges(before, record, today).map((id) => CONTENT.badges[id].name);
+  const earned = newBadges(before, record, today);
   const perfectNow = record.days[today]?.perfect && !before.days[today]?.perfect;
 
   if (perfectNow) {
     $('#toast').classList.remove('is-visible');
+    hideBadgePop();
     openDayComplete(earned);
     confetti(140);
     return;
   }
   confetti(earned.length ? 90 : 45);
+  if (earned.length) badgePop(earned);
   const parts = [pick(CONTENT.cheers[typeOf(actionId)])];
-  if (earned.length) parts.push(`${CONTENT.newBadge}${earned.join(' + ')}.`);
   const next = nextToDo();
-  if (next && !earned.length) {
+  if (next) {
     const left = next.ids.length - doneCount(next.ids);
     if (next.ids.includes(actionId)) parts.push(CONTENT.callsLeft(left));
     else parts.push(`${CONTENT.nextUp}${actionTitle(next.key)} (${actionTime(next.key)}).`);
@@ -1289,10 +1338,10 @@ function openDayComplete(earned) {
       <h2 class="cheer__title" id="done-title">${esc(words.title)}</h2>
       <p>${esc(words.text)}</p>
       <p class="cheer__total"><strong>${total.toLocaleString('en-US')}</strong> ${esc(CONTENT.impact.totalLabel(total))} so far</p>
-      ${earned.length ? `<p class="cheer__badges">${esc(CONTENT.newBadge)}<strong>${esc(earned.join(' + '))}</strong></p>` : ''}
+      ${newBadgesHtml(earned)}
       <div class="action__buttons action__buttons--stack">
         <button type="button" class="alz-btn alz-btn--primary alz-btn--md" data-open-card data-close-dialog>${esc(words.secondary)}</button>
-        <button type="button" class="alz-btn alz-btn--secondary alz-btn--md" data-jump="reminder" data-close-dialog>${esc(words.primary)}</button>
+        ${prefs.reminderSet ? '' : `<button type="button" class="alz-btn alz-btn--secondary alz-btn--md" data-jump="reminder" data-close-dialog>${esc(words.primary)}</button>`}
         <button type="button" class="alz-btn alz-btn--ghost alz-btn--md" data-close-dialog>Close</button>
       </div>
     </div>`;
@@ -1315,6 +1364,8 @@ function check(actionId, done) {
   const before = record;
   record = setDone(record, today, actionId, done, { checklist: checklistIds() });
   saveRecord();
+  ui.freshBadges = new Set(done ? newBadges(before, record, today) : []);
+  if (!done) hideBadgePop();
 
   if (done) {
     // When an action is finished, fold it up and open the next one to do.
@@ -1345,6 +1396,8 @@ function undoSocial() {
     if (when === today) delete shares[key];
   }
   saveShares();
+  ui.freshBadges = new Set();
+  hideBadgePop();
   refresh(renderMeter, renderNudge, renderSocialHead, renderSocialFoot, renderActions, renderImpact);
   showSlide();
   toast(CONTENT.undone, 2500);
@@ -1541,7 +1594,14 @@ document.addEventListener('click', async (event) => {
     // Re-judge today against the new list, so "everything done" stays honest.
     rejudgeToday();
     refresh(renderMeter, renderActions, renderImpact);
+  } else if ('closeBadgePop' in data) {
+    hideBadgePop();
   } else if (data.jump === 'reminder') {
+    // An advocate who already set their reminder is asking for the panel back.
+    if (prefs.reminderSet && !ui.showReminder) {
+      ui.showReminder = true;
+      renderReminder();
+    }
     const panel = $('#reminder');
     panel.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
     ($('#remind-at') || panel).focus({ preventScroll: true });
@@ -1554,7 +1614,14 @@ document.addEventListener('click', async (event) => {
     if (!details) return;
     if (data.remind === 'google') window.open(googleCalendarUrl(details), '_blank', 'noopener');
     else download(new Blob([buildIcs(details)], { type: 'text/calendar;charset=utf-8' }), 'asap-act-daily-reminder.ics');
-    toast('Reminder ready. Save it in your calendar and we’ll see you tomorrow!', 5000);
+    // The reminder is set, so its panel steps out of the way for good.
+    prefs.reminderSet = true;
+    savePrefs();
+    ui.showReminder = false;
+    renderReminder();
+    const again = $('[data-fid="reminder-again"]');
+    if (again) again.focus({ preventScroll: true });
+    toast(CONTENT.reminder.ready, 6000);
   } else if (data.card === 'save' && cardBlob) {
     download(cardBlob, 'asap-act-impact.png');
   } else if (data.card === 'share' && cardBlob) {
@@ -1655,7 +1722,7 @@ for (const dialog of $$('dialog')) {
   });
   // The thank-you line and the confetti go back to the page with the advocate.
   dialog.addEventListener('close', () => {
-    document.body.append($('#toast'), $('#confetti'));
+    document.body.append($('#badge-pop'), $('#toast'), $('#confetti'));
     if (dialog.id === 'post-modal') onModalClosed();
   });
 }

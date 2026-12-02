@@ -79,11 +79,12 @@
           <p class="more__hint" id="more-hint"></p>
           <ol class="actions" id="actions"></ol>
           <p class="today__resets" id="today-resets"></p>
+          <p class="more__again" id="reminder-again" hidden></p>
         </section>
 
-        <aside class="side" aria-label="Your impact and your daily reminder">
-          <section class="panel impact" id="impact" aria-labelledby="impact-title"></section>
+        <aside class="side" aria-label="Your daily reminder and your impact">
           <section class="panel reminder" id="reminder" aria-labelledby="reminder-title" tabindex="-1"></section>
+          <section class="panel impact" id="impact" aria-labelledby="impact-title"></section>
         </aside>
       </div>
     </div>
@@ -125,6 +126,7 @@
     <div class="modal__frame" id="done-frame"></div>
   </dialog>
 
+  <div class="badgepop" id="badge-pop" role="status" aria-live="polite"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="confetti" id="confetti" aria-hidden="true"></div>
 

@@ -190,7 +190,7 @@ export const CONTENT = {
     primary: 'Add a Daily Reminder',
     secondary: 'Share My Impact',
   },
-  newBadge: 'New badge: ',
+  badgeUnlocked: (n) => (n === 1 ? 'Badge Unlocked!' : 'Badges Unlocked!'),
   newDay: 'It’s a new day. Your checklist is fresh and ready.',
 
   // ---------------------------------------------------------------- impact
@@ -210,19 +210,21 @@ export const CONTENT = {
     note: 'Your tally is your own record of what you checked off. It is saved on this device only.',
   },
 
+  // Badges stay out of sight until they are earned. When one is, it pops up
+  // and joins the list in Your Impact. "did" is the line under its name.
   badges: {
-    'first-step': { name: 'First Step', how: 'Take your first action.' },
-    'triple-play': { name: 'Triple Play', how: 'Post, call + write in 1 day.' },
-    'perfect-day': { name: 'Perfect Day', how: 'Check off every action in 1 day.' },
-    'streak-3': { name: '3 Days Running', how: 'Take action 3 days in a row.' },
-    'streak-5': { name: '5 Days Running', how: 'Take action 5 days in a row.' },
-    'streak-7': { name: '7 Days Running', how: 'Take action 7 days in a row.' },
-    'posts-5': { name: '5 Posts', how: 'Share 5 posts.' },
-    'calls-10': { name: '10 Calls', how: 'Make 10 calls.' },
-    recruiter: { name: 'Recruiter', how: 'Send invitations on 3 different days.' },
-    'total-10': { name: '10 Actions', how: 'Take 10 actions.' },
-    'total-25': { name: '25 Actions', how: 'Take 25 actions.' },
-    'total-50': { name: '50 Actions', how: 'Take 50 actions.' },
+    'first-step': { name: 'First Step', did: 'You took your first action.' },
+    'triple-play': { name: 'Triple Play', did: 'You posted, called + wrote in 1 day.' },
+    'perfect-day': { name: 'Perfect Day', did: 'You checked off every action in 1 day.' },
+    'streak-3': { name: '3 Days Running', did: 'You took action 3 days in a row.' },
+    'streak-5': { name: '5 Days Running', did: 'You took action 5 days in a row.' },
+    'streak-7': { name: '7 Days Running', did: 'You took action 7 days in a row.' },
+    'posts-5': { name: '5 Posts', did: 'You shared 5 posts.' },
+    'calls-10': { name: '10 Calls', did: 'You made 10 calls.' },
+    recruiter: { name: 'Recruiter', did: 'You sent invitations on 3 different days.' },
+    'total-10': { name: '10 Actions', did: 'You took 10 actions.' },
+    'total-25': { name: '25 Actions', did: 'You took 25 actions.' },
+    'total-50': { name: '50 Actions', did: 'You took 50 actions.' },
   },
 
   // The picture an advocate can save and post.
@@ -255,6 +257,9 @@ export const CONTENT = {
     eventTitle: 'Take action for the ASAP Act',
     eventDescription: 'Open your daily toolkit, share today’s post and take today’s actions to help get the ASAP Act into the year-end package.',
     over: 'The push ends December 11, so there are no more days to remind you about.',
+    ready: 'Reminder ready. Save it in your calendar and we’ll see you tomorrow!',
+    // Shown under the list once the reminder panel has been put away.
+    again: 'Set Up the Daily Reminder Again',
   },
 
   // ------------------------------------------------------------ ZIP lookup

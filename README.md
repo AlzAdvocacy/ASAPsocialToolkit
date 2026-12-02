@@ -62,12 +62,22 @@ picture.
 | Today's Checklist | The day's actions with a progress ring. |
 | Post on Social Media | The first action. A ZIP code lookup and the post gallery, described below. |
 | More Ways to Act Today | Call Your Members of Congress, Send a Letter, Ask 3 Friends to Join You, and one Extra Credit action that changes every day. Finishing one folds it up and opens the next. |
-| Your Impact | The running total, a count by type, the streak, a row of the 10 days, and badges. |
+| Get a Daily Reminder | A calendar reminder that repeats every day through December 11. It sits above Your Impact, and goes away once the advocate adds the reminder. |
+| Your Impact | The running total, a count by type, the streak, a row of the 10 days, and the badges earned so far. |
 | Share My Impact | A picture with the advocate's total that they can save or post. |
-| Get a Daily Reminder | A calendar reminder that repeats every day through December 11. |
 
 After the deadline the actions and the reminder go away. The page thanks the
 advocate and keeps showing their totals.
+
+### Badges
+
+Badges stay out of sight until they are earned. An advocate does not see a
+list of locked badges or how close they are to the next one. When a badge is
+unlocked, a card pops up at the top of the screen with its name and what
+earned it, and the badge joins the list in Your Impact. The card closes by
+itself after 8 seconds. When the badge is earned inside a pop-up (the I Posted
+It! thank-you, or the You Finished Today's Checklist! pop-up), it is shown
+there instead.
 
 ### Posting, Step by Step
 
@@ -126,6 +136,8 @@ Choices made while combining them. Each is easy to change.
 | The shared share counter | Left out. The post chips ("Shared 12 times") are gone. | It needs a server or a Google Sheet, neither of which is set up, and on GitHub Pages it only ever showed each advocate their own shares. The advocate's own tally takes its place. This means there is still no total across advocates. |
 | Every post counts | A second or third post in a day (another post, or the same post on another platform) each add 1 to the tally. The checklist still counts posting once a day. | Rewards advocates who post more than once. It also means totals grow faster here than in the Daily Action Checklist, so the two tools' numbers are not comparable. |
 | A new badge | "5 Posts" joins the 11 badges from the checklist. | Matches "10 Calls". |
+| Hidden badges | Badges are not shown until they are earned, then pop up and are listed. The checklist showed all of them, locked, with progress. | A surprise when one lands, and a shorter Your Impact. The trade-off is that advocates can no longer see what to aim for. |
+| The reminder | It sits above Your Impact, and its panel goes away once the advocate adds the reminder. | The reminder is seen first, and stops asking once it is done. |
 | The calls are named | Once a ZIP code is entered, the call check-offs show the advocate's own members' names, and D.C. and the territories get 1 call without having to say so. | Uses the lookup the page already has. The names are shown only; the Quorum call page still places the calls. |
 | Emoji | None. Confetti is colored paper and the icons are line drawings, as in the checklist. | The Social Post Library used emoji as an exception to the design system. One style was needed. |
 | Filters | The category filter buttons are gone. | With 1 post on show at a time, the strip of small pictures does that job. |
@@ -190,6 +202,11 @@ one permits and writes the directions around the rest.
 - **The reminder is a calendar event, not a notification from the page.** The
   advocate has to save it to their calendar. The page cannot send texts, emails
   or push notifications.
+- **The reminder panel goes away on the click, not on the save.** It
+  disappears as soon as the advocate clicks either calendar button. The page
+  cannot tell whether they went on to save the event. A small Set Up the Daily
+  Reminder Again link under the list of actions brings the panel back, and so
+  does the Set My Reminder button in the first day's Extra Credit.
 - **A new Congress starts in January 2027.** The member and ZIP code data will
   need a rebuild after members are sworn in.
 - **The brand typeface is not in the repository.** The page uses Arial until
@@ -253,6 +270,8 @@ Who qualifies for all of this is listed in `data/campaign.json`.
 Open `js/content.js`. Every heading, button label, thank-you line, badge name
 and invitation is there, grouped by the part of the page it appears in.
 
+- `badges` has each badge's name and `did`, the line under the name that says
+  what earned it.
 - `bonus` has one Extra Credit entry per day. `kind` decides which button it
   gets. The list of kinds is in the comment above it.
 - In the invitations, `[LINK]` becomes the address of this page.

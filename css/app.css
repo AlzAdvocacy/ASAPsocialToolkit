@@ -138,6 +138,8 @@ kbd {
 .today__date.is-preview { color: var(--status-danger); }
 .today__resets { margin: var(--space-4) 0 0; font-size: 0.9375rem; color: var(--text-body); }
 .more__hint { margin: 0.3rem 0 var(--space-4); color: var(--text-body); }
+.more__again { margin: var(--space-2) 0 0; }
+.more__again .alz-btn { margin-left: -1rem; }
 
 .meter { display: flex; align-items: center; gap: var(--space-3); }
 .meter__ring { flex: none; }
@@ -295,22 +297,44 @@ kbd {
 .day.is-done .day__dot { background: var(--alz-purple); border-color: var(--alz-purple); color: #fff; }
 .day.is-today .day__wd { color: var(--alz-purple); }
 
-.badges { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 0.5rem; }
+/* Only earned badges are ever shown, so every badge wears the earned look. */
+.badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 0.5rem; }
 .badge {
-  display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem;
-  border: 1px dashed var(--border-strong); border-radius: var(--radius-md); background: #fff;
+  display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.6rem; text-align: left;
+  border: 1px solid var(--alz-gold-50); border-radius: var(--radius-md); background: var(--alz-gold-10);
 }
 .badge__icon {
   flex: none; display: inline-flex; align-items: center; justify-content: center;
-  width: 38px; height: 38px; border-radius: 50%; background: var(--alz-gray-05); color: var(--alz-gray-60);
+  width: 38px; height: 38px; border-radius: 50%; background: var(--alz-gold); color: var(--alz-purple-darker);
 }
 .badge__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-.badge__text strong { font-size: 0.9375rem; color: var(--text-body); }
-.badge__text span { font-size: 0.8125rem; color: var(--text-body); }
-.badge.is-earned { border: 1px solid var(--alz-gold-50); background: var(--alz-gold-10); }
-.badge.is-earned .badge__icon { background: var(--alz-gold); color: var(--alz-purple-darker); }
-.badge.is-earned .badge__text strong { color: var(--alz-purple); }
-.badge.is-earned .badge__text span { color: #6b4500; font-weight: var(--fw-bold); }
+.badge__text strong { font-size: 0.9375rem; color: var(--alz-purple); }
+.badge__text span { font-size: 0.8125rem; color: #6b4500; }
+.badge.is-new { animation: badge-in 700ms var(--ease-out, ease-out) both; }
+@keyframes badge-in {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.impact__card { margin-top: var(--space-5); }
+
+/* The card that pops up when a badge is unlocked. */
+.badgepop {
+  position: fixed; left: 50%; top: 1rem; z-index: var(--z-toast); width: min(26rem, calc(100vw - 2rem));
+  transform: translate(-50%, -1rem); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-standard), transform var(--dur-slow) var(--ease-out), visibility 0s linear var(--dur-slow);
+}
+.badgepop.is-visible { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; transition-delay: 0s; }
+.badgepop__card {
+  position: relative; background: #fff; border: 2px solid var(--alz-gold); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg); padding: var(--space-4) var(--space-4) var(--space-4);
+}
+.badgepop__title {
+  margin: 0 2.5rem var(--space-2) 0; color: var(--alz-purple); font-size: 1.125rem; font-weight: var(--fw-extrabold); line-height: 1.2;
+}
+.badgepop .badges { grid-template-columns: 1fr; }
+.badgepop.is-visible .badge { animation: badge-in 700ms var(--ease-out, ease-out) 120ms both; }
+.badgepop__close { position: absolute; top: 0.5rem; right: 0.5rem; }
 
 /* ------------------------------------------------------------ reminder */
 .reminder__time { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
@@ -353,7 +377,11 @@ kbd {
 .cheer p { margin: 0 0 var(--space-3); line-height: 1.5; }
 .cheer__total { font-size: 1.125rem; color: var(--text-strong); }
 .cheer__total strong { font-size: 1.75rem; color: var(--alz-purple); }
-.cheer__badges { background: var(--alz-gold-10); border-radius: var(--radius-md); padding: 0.6rem 0.85rem; color: var(--text-strong); }
+.cheer__badges { margin: 0 0 var(--space-3); }
+.cheer .cheer__badges-title, .posted .cheer__badges-title { margin: 0 0 var(--space-2); font-weight: var(--fw-extrabold); color: var(--alz-purple); }
+.cheer__badges .badges { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.cheer__badges .badge { animation: badge-in 700ms var(--ease-out, ease-out) 150ms both; }
+.cheer__note { background: var(--alz-gold-10); border-radius: var(--radius-md); padding: 0.6rem 0.85rem; color: var(--text-strong); }
 
 /* --------------------------------------------------- confetti and toast */
 .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 2147483000; }

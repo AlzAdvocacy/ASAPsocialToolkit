@@ -502,9 +502,13 @@ try {
     // and the directions walk the advocate through tagging him.
     const facebook = await preview('59901', 'facebook');
     assert.match(facebook.text, /Rep\. Ryan K\. Zinke, please urge Speaker Mike Johnson to include/);
-    assert.match(facebook.how, /Speaker Mike Johnson: pick the Page at/);
-    // Instagram uses the account on file for him, so the role is written before the tag.
-    assert.match((await preview('59901', 'instagram')).text, /please urge Speaker @RepMikeJohnson to include/);
+    assert.match(facebook.how, /Speaker Mike Johnson: pick the Page at facebook\.com\/SpeakerJohnson/);
+    // Instagram tags his Speaker account there, which is spelled differently.
+    const instagram = await preview('59901', 'instagram');
+    assert.match(instagram.text, /@RepRyanZinke, please urge @speakermjohnson to include/);
+    assert.match(instagram.tagged, /Speaker Mike Johnson.*@speakermjohnson/);
+    assert.match((await preview('62701', 'instagram')).text, /please urge Minority Leader @repjeffries to include/);
+    assert.match((await preview('62701', 'facebook')).how, /Minority Leader Hakeem S\. Jeffries: pick the Page at facebook\.com\/RepJeffries/);
     // NJ-6 is the Ranking Member of Energy & Commerce and LA-1 is the Majority
     // Leader, so the ask goes straight to them.
     for (const zip of ['07001', '70005']) {

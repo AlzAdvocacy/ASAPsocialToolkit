@@ -424,6 +424,9 @@ kbd {
 .social__head .action__why { margin-top: var(--space-3); }
 .social__more { margin: 0 0 var(--space-2); font-size: 0.9375rem; line-height: 1.45; color: var(--text-body); }
 .social__foot .donebar { margin-bottom: var(--space-2); }
+.social__report { margin: var(--space-3) 0; }
+.social__report .alz-btn { margin-bottom: 0.4rem; }
+.social__report .social__more { margin: 0; }
 .social__foot .social__more:last-child { margin-bottom: 0; }
 
 /* ---------------------------------------------------------- ZIP lookup */
@@ -668,6 +671,8 @@ kbd {
 }
 .modal--post .modal__body .posted p { margin: 0 0 var(--space-3); line-height: 1.5; }
 .posted .cheer__icon { width: 76px; height: 76px; margin-bottom: var(--space-3); }
+.posted__report { margin: var(--space-4) 0 0; padding: var(--space-3); background: #fff; border: 1px solid var(--alz-purple-25); border-radius: var(--radius-md); }
+.modal--post .modal__body .posted .posted__report p { margin: var(--space-2) 0 0; font-size: 0.875rem; }
 .posted__sub { font-size: 1.125rem; font-weight: var(--fw-extrabold); margin: var(--space-4) 0 var(--space-2); color: var(--text-strong); }
 .posted__platforms { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
 .posted .action__buttons { margin-top: var(--space-5); }

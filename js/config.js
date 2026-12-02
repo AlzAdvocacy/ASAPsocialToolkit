@@ -22,8 +22,13 @@ export const CONFIG = {
   // of Congress, connects them to each office and shows the script.
   callUrl: 'https://alz-action.quorum.us/CallASAP/',
 
-  // The Association's letter page for the ASAP Act.
-  letterUrl: 'https://alzimpact.org/ASAP_Act',
+  // The Association's letter page for the ASAP Act in Quorum.
+  letterUrl: 'https://alz-action.quorum.us/campaign/ASAP/',
+
+  // Where advocates report a post they have shared: the action report form
+  // in the AIM advocate portal. The Report Your Post button opens it. Leave
+  // as '' to take the button away.
+  reportUrl: 'https://portal.alzimpact.org/advocate/action-reports/federal/create?portal=advocate',
 
   // The page where advocates record a short video for their Member of
   // Congress. While this is '', the video action is not offered.

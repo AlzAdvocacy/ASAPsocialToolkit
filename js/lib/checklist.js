@@ -32,7 +32,16 @@ export function callSlots(oneCall = false, delegation = null, nameOf = (member) 
   ];
 }
 
-/** Put the address of this page into a ready-to-send message. */
-export function fillTemplate(template, { link = '' } = {}) {
-  return template.replaceAll('[LINK]', link);
+/**
+ * Fill in a ready-to-send message.
+ *   [LINK]       becomes the address of this page
+ *   [DAYS LEFT]  becomes the sentence that counts down to the deadline. When
+ *                there is no sentence (after the deadline) the marker is taken
+ *                out along with the space after it, so no gap is left behind.
+ */
+export function fillTemplate(template, { link = '', daysLeft = '' } = {}) {
+  const counted = daysLeft
+    ? template.replaceAll('[DAYS LEFT]', daysLeft)
+    : template.replace(/ ?\[DAYS LEFT\] ?/g, (match) => (match.startsWith(' ') && match.endsWith(' ') ? ' ' : ''));
+  return counted.replaceAll('[LINK]', link);
 }

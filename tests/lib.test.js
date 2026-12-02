@@ -209,9 +209,39 @@ test('the invitations carry the address of the page', () => {
   assert.ok(fillTemplate(CONTENT.shareMessages.text, { link: 'x' }).includes('[Add a line about why this matters to you.]'));
 });
 
+test('the invitations count the days left, and the count changes every day', () => {
+  const line = CONTENT.shareMessages.daysLeft;
+  assert.equal(line(9), 'There are only 9 days left until Congress’s December 11 funding deadline.');
+  assert.equal(line(2), 'There are only 2 days left until Congress’s December 11 funding deadline.');
+  assert.match(line(1), /^Tomorrow is /);
+  assert.match(line(0), /^Today is /);
+  assert.equal(line(-1), '');
+  // The count follows the calendar: 9 on the first day of the push, 0 on the last.
+  const days = dayRange(CONFIG.firstDay, CONFIG.lastDay);
+  const lines = days.map((day) => line(campaignDay(day, CONFIG.firstDay, CONFIG.lastDay).daysLeft));
+  assert.equal(new Set(lines).size, days.length, 'a different sentence every day');
+  assert.match(lines[0], /only 9 days left/);
+  assert.match(lines[9], /^Today is /);
+
+  for (const key of ['text', 'email', 'social']) {
+    assert.ok(CONTENT.shareMessages[key].includes('[DAYS LEFT]'), `${key} has the countdown`);
+    const during = fillTemplate(CONTENT.shareMessages[key], { link: 'https://example.org/', daysLeft: line(4) });
+    assert.ok(during.includes('There are only 4 days left until'), key);
+    assert.ok(!during.includes('[DAYS LEFT]'), key);
+    // After the deadline the sentence goes away and leaves no gap behind.
+    const after = fillTemplate(CONTENT.shareMessages[key], { link: 'https://example.org/', daysLeft: line(-1) });
+    assert.ok(!after.includes('[DAYS LEFT]') && !after.includes('days left'), key);
+    assert.ok(!/ {2}| \n|\. \./.test(after), `${key} leaves no gap`);
+  }
+  assert.match(CONTENT.card.message(3, 'https://example.org/', line(4)), /year-end package\. There are only 4 days left until .* deadline\. Join me: https:\/\/example\.org\/$/);
+  assert.match(CONTENT.card.message(0, 'https://example.org/'), /year-end package\. Join me: https:\/\/example\.org\/$/);
+});
+
 test('the action links are full https addresses', () => {
   assert.equal(CONFIG.callUrl, 'https://alz-action.quorum.us/CallASAP/');
-  for (const key of ['callUrl', 'letterUrl', 'findMembersUrl', 'findYourRepUrl']) assert.match(CONFIG[key], /^https:\/\/[a-z0-9.-]+\//, key);
+  assert.equal(CONFIG.letterUrl, 'https://alz-action.quorum.us/campaign/ASAP/');
+  assert.equal(CONFIG.reportUrl, 'https://portal.alzimpact.org/advocate/action-reports/federal/create?portal=advocate');
+  for (const key of ['callUrl', 'letterUrl', 'reportUrl', 'findMembersUrl', 'findYourRepUrl']) assert.match(CONFIG[key], /^https:\/\/[a-z0-9.-]+\//, key);
 });
 
 // ------------------------------------------------------ daily content

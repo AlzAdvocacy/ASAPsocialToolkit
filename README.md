@@ -25,18 +25,22 @@ Nothing here has been reviewed by anyone but the builder. Check these first.
 1. **Decide whether this replaces the two earlier tools or sits beside them.**
    All three would be live at once otherwise, and each keeps its own tally.
    See "How This Differs From the Two Earlier Tools" below.
-2. **Confirm the action links** in `js/config.js`. They are copied from the
-   Daily Action Checklist and carry the same caveats.
+2. **Confirm the action links** in `js/config.js`. None of them could be
+   opened from where this tool was built.
    - `callUrl` is `https://alz-action.quorum.us/CallASAP/`, supplied by staff.
-   - `letterUrl` is `https://alzimpact.org/ASAP_Act`. This one was a best guess
-     from a web search and has not been confirmed.
+   - `letterUrl` is `https://alz-action.quorum.us/campaign/ASAP/`, supplied by
+     staff.
+   - `reportUrl` is the action report form in the AIM advocate portal,
+     supplied by staff. The hint under the button says the advocate may be
+     asked to sign in, which is an assumption worth checking.
    - `findMembersUrl` and `findYourRepUrl` point at congress.gov and house.gov.
 3. **Send the words for review.** The post copy and graphics in
    `data/posts.json` are the same November 2026 drafts the Social Post Library
    uses, and they were still marked as drafts there. Everything else an
    advocate reads is in `js/content.js`. The invitation email was adapted from
    approved call sprint copy, and 1 sentence in it was changed here to mention
-   the posts.
+   the posts. All 3 invitations also carry a new sentence counting the days
+   left.
 4. **Turn on GitHub Pages** (next section), then open the page on a phone and a
    computer and click through one full day.
 
@@ -91,6 +95,9 @@ there instead.
    numbered directions on the other, for whichever platform they choose.
 4. **They click I Posted It!** The post is checked off on today's list and
    added to their tally, with confetti.
+5. **They click Report Your Post.** The button opens the action report form
+   in the AIM advocate portal in a new tab. It is on the thank-you screen, and
+   it stays in the post section from the advocate's first post onward.
 
 ### How the Gallery Behaves
 
@@ -176,11 +183,16 @@ one permits and writes the directions around the rest.
   button. The page cannot tell whether a post, a call or a letter happened.
   The I Posted It! button switches on only after the advocate starts the
   steps, and each post counts once per platform per day, but someone
-  determined can still run up their own number. Use Quorum for real counts.
+  determined can still run up their own number. Use Quorum for real counts
+  of calls and letters, and the portal's action reports for posts.
 - **The tally lives in one browser.** It is saved on the advocate's own device.
   It does not follow them from a phone to a computer, it is lost if they clear
   their browser data, and private browsing does not keep it. Nobody at the
   Association can see it, and there is no total across advocates.
+- **Reporting a post is a separate step the advocate has to take.** Report
+  Your Post only opens the portal's form. This page does not send the post, the
+  platform or anything else to the portal, and it cannot tell whether a report
+  was filed. Expect fewer reports than check-offs.
 - **The posts tag House members only right now.** The page shows the advocate's
   representative and says "your representative" throughout. If a post is later
   set to tag senators, the page lists them and adjusts its wording on its own.
@@ -274,6 +286,15 @@ and invitation is there, grouped by the part of the page it appears in.
   what earned it.
 - `bonus` has one Extra Credit entry per day. `kind` decides which button it
   gets. The list of kinds is in the comment above it.
+- In the invitations, `[DAYS LEFT]` becomes a sentence that counts down to
+  the deadline, for example "There are only 9 days left until Congress's
+  December 11 funding deadline." It changes by itself every day, reads
+  "Tomorrow is..." on December 10 and "Today is..." on December 11, and is left
+  out after the deadline. The wording is `shareMessages.daysLeft`. The same
+  sentence goes into the message that travels with the Share My Impact card.
+  A message says how many days were left on the day it was written, so one
+  that is read a few days late will overstate the time left. The sentence
+  names the date for that reason.
 - In the invitations, `[LINK]` becomes the address of this page.
   `[First Name]`, `[Your Name]` and the "[Add a line...]" prompt are left for
   the advocate.
@@ -288,6 +309,7 @@ Open `js/config.js`.
 | `deadline` | The moment the countdown reaches zero. Now the end of December 11, Eastern time. |
 | `firstDay`, `lastDay` | The first and last days of the push. They set "Day 3 of 10", the row of days, and the last day of the reminder. |
 | `callUrl`, `letterUrl` | Where the call and letter actions send the advocate. Set either to `''` to remove that action. |
+| `reportUrl` | Where Report Your Post sends the advocate. Set it to `''` to remove the button. |
 | `videoUrl` | The video recording page. While it is `''`, the "Record a Short Video" extra credit is replaced by a different one. |
 | `shareUrl` | The address advocates share. Leave it `''` to use the address the page is viewed at. |
 | `findMembersUrl` | The lookup page linked from the 2 Extra Credit actions that send advocates to their Member's website. |

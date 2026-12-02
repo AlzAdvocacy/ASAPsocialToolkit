@@ -117,6 +117,8 @@ function saveMe(value) {
 const shareLink = () => CONFIG.shareUrl || `${location.origin}${location.pathname}`;
 const day = () => campaignDay(today, CONFIG.firstDay, CONFIG.lastDay);
 const bonus = () => bonusForDay(CONTENT.bonus, today, CONFIG.firstDay, { videoUrl: CONFIG.videoUrl });
+/** The sentence that counts down to the deadline in the messages advocates send. It changes every day. */
+const daysLeftLine = () => (over ? '' : CONTENT.shareMessages.daysLeft(day().daysLeft));
 
 // ------------------------------------------------------- today's checklist
 
@@ -270,14 +272,26 @@ function renderSocialHead() {
     <p class="action__why">${esc(words.why)}</p>`;
 }
 
+/** The button that opens the action report form, where an advocate logs a post they shared. */
+function reportButton(style = 'secondary', size = 'sm') {
+  if (!CONFIG.reportUrl) return '';
+  return `<a class="alz-btn alz-btn--${style} alz-btn--${size}" href="${esc(CONFIG.reportUrl)}" target="_blank" rel="noopener" data-report>${icon('external', size === 'sm' ? 16 : 18)}<span>${esc(CONTENT.actions.social.report)}</span></a>`;
+}
+
 function renderSocialFoot() {
   const words = CONTENT.actions.social;
   const posts = postsOn(record, today);
-  $('#social-foot').innerHTML = posts
+  // The report button shows once the advocate has a post to report, today's or an earlier day's.
+  const report = CONFIG.reportUrl && tally(record).byType.social > 0
+    ? `<div class="social__report">${reportButton(posts ? 'primary' : 'secondary')}<p class="social__more">${esc(words.reportHint)}</p></div>`
+    : '';
+  $('#social-foot').innerHTML = (posts
     ? `<div class="donebar"><span class="donebar__ok">${icon('check', 20)}${esc(posts > 1 ? words.doneMany(posts) : words.doneOne)}</span><button type="button" class="alz-btn alz-btn--ghost alz-btn--sm" data-undo-social data-fid="done-social">Undo</button></div>
+       ${report}
        <p class="social__more">${esc(words.another)}</p>`
     : `<p class="social__more">${esc(words.doneHint)}</p>
-       <button type="button" class="alz-btn alz-btn--secondary alz-btn--sm" data-done="social" data-fid="done-social">${icon('check', 18)}<span>${esc(words.done)}</span></button>`;
+       <button type="button" class="alz-btn alz-btn--secondary alz-btn--sm" data-done="social" data-fid="done-social">${icon('check', 18)}<span>${esc(words.done)}</span></button>
+       ${report}`);
 }
 
 // -------------------------------------------------------------- ZIP lookup
@@ -851,13 +865,14 @@ function renderPosted({ focus } = {}) {
       <p class="cheer__total"><strong>${total.toLocaleString('en-US')}</strong> ${esc(CONTENT.impact.totalLabel(total))} so far</p>
       ${newBadgesHtml(m.cheer.earned)}
       ${m.cheer.perfectNow ? `<p class="cheer__note">${esc(words.dayDone)}</p>` : ''}
+      ${CONFIG.reportUrl ? `<div class="posted__report">${reportButton('primary', 'md')}<p class="alz-hint">${esc(CONTENT.actions.social.reportHint)}</p></div>` : ''}
       ${others.length ? `
         <h4 class="posted__sub">${esc(words.moreTitle)}</h4>
         <p>${esc(words.moreText)}</p>
         <div class="posted__platforms">${others.map((k) => `<button type="button" class="alz-btn alz-btn--secondary alz-btn--md" data-platform="${k}">${platformIcon(k, 18)}<span>${esc(PLATFORMS[k].name)}</span></button>`).join('')}</div>` : `
         <h4 class="posted__sub">${esc(words.everywhere)}</h4>`}
       <div class="action__buttons action__buttons--stack">
-        <button type="button" class="alz-btn alz-btn--primary alz-btn--md" data-after-post="another">${esc(words.another)}</button>
+        <button type="button" class="alz-btn alz-btn--secondary alz-btn--md" data-after-post="another">${esc(words.another)}</button>
         <button type="button" class="alz-btn alz-btn--ghost alz-btn--md" data-after-post="list">${esc(words.back)}</button>
       </div>
     </div>`;
@@ -1070,7 +1085,7 @@ function renderCallBody() {
 // ---- share
 
 function shareMessage(tab = ui.shareTab) {
-  const fill = (template) => fillTemplate(template, { link: shareLink() });
+  const fill = (template) => fillTemplate(template, { link: shareLink(), daysLeft: daysLeftLine() });
   if (tab === 'email') return { subject: CONTENT.shareMessages.emailSubject, body: fill(CONTENT.shareMessages.email) };
   return { subject: '', body: fill(CONTENT.shareMessages[tab]) };
 }
@@ -1563,6 +1578,7 @@ document.addEventListener('click', async (event) => {
       }
       social.index = at;
       social.auto.on = false;
+      showSlide();
     }
     closeDialog($('#post-modal'));
   } else if (el.id === 'modal-close') {
@@ -1628,11 +1644,11 @@ document.addEventListener('click', async (event) => {
     try {
       await navigator.share({
         files: [new File([cardBlob], 'asap-act-impact.png', { type: 'image/png' })],
-        text: CONTENT.card.message(tally(record).total, shareLink()),
+        text: CONTENT.card.message(tally(record).total, shareLink(), daysLeftLine()),
       });
     } catch { /* the advocate closed the share sheet */ }
   } else if (data.card === 'copy') {
-    await copyText(CONTENT.card.message(tally(record).total, shareLink()));
+    await copyText(CONTENT.card.message(tally(record).total, shareLink(), daysLeftLine()));
     toast('Message copied.', 3000);
   }
 });

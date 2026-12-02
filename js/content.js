@@ -3,6 +3,8 @@
 // Rules of thumb for edits:
 //   - The posts themselves are not here. They live in data/posts.json.
 //   - [LINK] in a share message becomes the address of this page.
+//   - [DAYS LEFT] in a share message becomes a sentence that counts down to
+//     the deadline and changes by itself every day (see shareMessages.daysLeft).
 //   - [First Name] and [Your Name] are left for the advocate to fill in.
 
 export const CONTENT = {
@@ -50,6 +52,9 @@ export const CONTENT = {
       doneOne: 'Posted today',
       doneMany: (n) => `${n} posts today`,
       another: 'Want to do more? Pick another post, or share the same one on another platform.',
+      // The button that opens the action report form in the AIM advocate portal.
+      report: 'Report Your Post',
+      reportHint: 'Opens the AIM advocate portal, where you can log your post. You may be asked to sign in.',
     },
     call: {
       title: 'Call Your Members of Congress',
@@ -132,10 +137,16 @@ export const CONTENT = {
 
   // Ready-to-send invitations. Adapted from the approved call sprint copy.
   shareMessages: {
-    text: 'Hi [First Name], I’m taking action every day to help get the ASAP Act into Congress’s year-end package, and I’m asking a few people I trust to do the same. [Add a line about why this matters to you.] This page walks you through it in a few minutes a day: [LINK] Will you join me?',
+    // The sentence [DAYS LEFT] turns into. n is the number of days left after
+    // today, so it is 9 on December 2, 1 on December 10 and 0 on December 11.
+    // After the deadline the sentence is left out.
+    daysLeft: (n) => (n > 1 ? `There are only ${n} days left until Congress’s December 11 funding deadline.`
+      : n === 1 ? 'Tomorrow is Congress’s December 11 funding deadline.'
+        : n === 0 ? 'Today is Congress’s December 11 funding deadline.' : ''),
+    text: 'Hi [First Name], I’m taking action every day to help get the ASAP Act into Congress’s year-end package, and I’m asking a few people I trust to do the same. [DAYS LEFT] [Add a line about why this matters to you.] This page walks you through it in a few minutes a day: [LINK] Will you join me?',
     emailSubject: 'A few minutes a day for families facing Alzheimer’s',
-    email: 'Hi [First Name],\n\nI’ve been asking my Members of Congress to include the ASAP Act in the year-end package, and I’m hoping you’ll join me. [Add a line or two about why this matters to you.]\n\nThe ASAP Act would provide a pathway for Medicare to cover blood-based screening tests for Alzheimer’s. Congress is assembling its year-end legislative package right now, and this is our moment to make sure early detection is part of it.\n\nThis page has a ready-made post to share and a short daily checklist with everything you need: [LINK]\n\nThank you,\n[Your Name]',
-    social: 'I’m taking action every day to help get the ASAP Act into Congress’s year-end package. It would provide a pathway for Medicare to cover blood-based screening tests for Alzheimer’s. Will you join me? [LINK]',
+    email: 'Hi [First Name],\n\nI’ve been asking my Members of Congress to include the ASAP Act in the year-end package, and I’m hoping you’ll join me. [Add a line or two about why this matters to you.]\n\nThe ASAP Act would provide a pathway for Medicare to cover blood-based screening tests for Alzheimer’s. Congress is assembling its year-end legislative package right now, and this is our moment to make sure early detection is part of it. [DAYS LEFT]\n\nThis page has a ready-made post to share and a short daily checklist with everything you need: [LINK]\n\nThank you,\n[Your Name]',
+    social: 'I’m taking action every day to help get the ASAP Act into Congress’s year-end package. It would provide a pathway for Medicare to cover blood-based screening tests for Alzheimer’s. [DAYS LEFT] Will you join me? [LINK]',
   },
 
   // ---------------------------------------------------------- extra credit
@@ -239,9 +250,10 @@ export const CONTENT = {
     save: 'Save the Card',
     share: 'Share the Card',
     copy: 'Copy a Message to Go With It',
-    message: (n, link) => (n > 0
-      ? `I’ve taken ${n} ${n === 1 ? 'action' : 'actions'} to help get the ASAP Act into Congress’s year-end package. Join me: ${link}`
-      : `I’m taking action every day to help get the ASAP Act into Congress’s year-end package. Join me: ${link}`),
+    // daysLeft is the countdown sentence from shareMessages.daysLeft, or '' after the deadline.
+    message: (n, link, daysLeft = '') => (n > 0
+      ? `I’ve taken ${n} ${n === 1 ? 'action' : 'actions'} to help get the ASAP Act into Congress’s year-end package. ${daysLeft ? `${daysLeft} ` : ''}Join me: ${link}`
+      : `I’m taking action every day to help get the ASAP Act into Congress’s year-end package. ${daysLeft ? `${daysLeft} ` : ''}Join me: ${link}`),
     alt: (n) => (n > 0
       ? `Purple card that reads: I’ve taken ${n} ${n === 1 ? 'action' : 'actions'} to get the ASAP Act into Congress’s year-end package. Join me.`
       : 'Purple card that reads: I’m taking action every day to get the ASAP Act into Congress’s year-end package. Join me.'),

@@ -112,6 +112,7 @@ try {
     assert.ok(await page.locator('#reminder').isVisible());
     assert.equal(await page.locator('#impact .badge').count(), 0);
     assert.doesNotMatch(await text(page, '#impact'), /Badges|First Step|Perfect Day|10 Calls/);
+    assert.equal(await page.locator('[data-report]').count(), 0, 'nothing to report before the first post');
     assert.ok(await page.locator('#badge-pop').isHidden());
   });
 
@@ -219,6 +220,13 @@ try {
     assert.ok((await saved(page)).days['2026-12-02'].done.social > 0);
     assert.deepEqual(await saved(page, 'asapToolkit.shares'), { 'asap-thank-cosponsor:x': '2026-12-02' });
     assert.ok(await page.locator('.thumb.is-shared[data-thumb="asap-thank-cosponsor"]').count());
+    // The thank-you offers the report form, and so does the post section from now on.
+    const REPORT = 'https://portal.alzimpact.org/advocate/action-reports/federal/create?portal=advocate';
+    assert.equal(await text(page, '#posted [data-report]'), 'Report Your Post');
+    assert.equal(await page.getAttribute('#posted [data-report]', 'href'), REPORT);
+    assert.equal(await page.getAttribute('#posted [data-report]', 'target'), '_blank');
+    assert.equal(await page.getAttribute('#social-foot [data-report]', 'href'), REPORT);
+    assert.match(await text(page, '#social-foot'), /Posted today.*Report Your Post.*AIM advocate portal/);
     // The badge is now listed in Your Impact, and it is the only one there.
     assert.match(await text(page, '#impact'), /Badges First Step You took your first action\./);
     assert.equal(await page.locator('#impact .badge').count(), 1);
@@ -276,6 +284,7 @@ try {
     assert.equal(await page.locator('.thumb.is-shared').count(), 0);
     assert.equal(await text(page, '[data-open-post]'), 'Share This Post');
     assert.equal(await page.locator('#impact .badge').count(), 0, 'a badge that is no longer earned goes away');
+    assert.equal(await page.locator('#social-foot [data-report]').count(), 0, 'with no post on record there is nothing to report');
   });
 
   await step('a post made some other way can be checked off by hand', async () => {
@@ -299,7 +308,7 @@ try {
     await page.click('[data-done="call-sen2"]');
     assert.equal(await page.getAttribute('[data-toggle="call"]', 'aria-expanded'), 'false');
     assert.equal(await page.getAttribute('[data-toggle="letter"]', 'aria-expanded'), 'true');
-    assert.equal(await page.getAttribute('#action-letter a.alz-btn--primary', 'href'), 'https://alzimpact.org/ASAP_Act');
+    assert.equal(await page.getAttribute('#action-letter a.alz-btn--primary', 'href'), 'https://alz-action.quorum.us/campaign/ASAP/');
     assert.match(await text(page, '#toast'), /Next: Send a Letter/);
   });
 
@@ -313,10 +322,14 @@ try {
     assert.equal(await page.getAttribute('[data-toggle="share"]', 'aria-expanded'), 'true');
     const message = await text(page, '#share-box .script__lines');
     assert.ok(message.includes(BASE));
-    assert.match(await page.getAttribute('#share-box a.alz-btn--primary', 'href'), /^sms:\?&body=Hi%20/);
+    // December 2: 9 days are left after today.
+    assert.match(message, /do the same\. There are only 9 days left until Congress.s December 11 funding deadline\. \[Add a line/);
+    assert.match(await page.getAttribute('#share-box a.alz-btn--primary', 'href'), /^sms:\?&body=Hi%20.*only%209%20days%20left/);
     await page.click('[data-share-tab="email"]');
     await page.click('[data-copy="share"]');
-    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^A few minutes a day for families/);
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^A few minutes a day for families[^]*part of it\. There are only 9 days left until[^]*deadline\.\n\nThis page has/);
+    await page.click('[data-share-tab="social"]');
+    assert.match(await text(page, '#share-box .script__lines'), /Alzheimer.s\. There are only 9 days left until .* deadline\. Will you join me\?/);
   });
 
   await step('checking off everything earns a Perfect Day', async () => {
@@ -369,6 +382,11 @@ try {
     assert.match(await text(page, '.nudge'), /Yesterday you took 7 actions\. You.re on a 1-day streak\./);
     assert.equal(await page.locator('#action-social.is-done').count(), 0);
     assert.match(await text(page, '#social-foot'), /I Already Posted Today/);
+    // Yesterday's post can still be reported.
+    assert.equal(await page.locator('#social-foot [data-report]').count(), 1);
+    // The invitation counts down by itself: 8 days are left now.
+    await page.click('[data-toggle="share"]');
+    assert.match(await text(page, '#share-box .script__lines'), /There are only 8 days left until/);
   });
 
   await step('no errors on the page', async () => assert.deepEqual(errors, []));
@@ -533,6 +551,8 @@ try {
     assert.equal(await text(p, '#day-label'), 'Day 10 of 10');
     assert.equal(await text(p, '[data-clock="days"]'), '0');
     assert.match(await text(p, '#hero-status'), /^Today is the last day/);
+    await p.click('[data-toggle="share"]');
+    assert.match(await text(p, '#share-box .script__lines'), /do the same\. Today is Congress.s December 11 funding deadline\. \[Add a line/);
     assert.equal(await p.locator('[data-remind="ics"]').count(), 1);
     await c.close();
   });

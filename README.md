@@ -1,4 +1,4 @@
-# ASAP Act Social Toolkit
+# ASAP Act Daily Action Toolkit
 
 A daily toolkit for advocates in the ASAP Act year-end push. It combines two
 earlier tools:

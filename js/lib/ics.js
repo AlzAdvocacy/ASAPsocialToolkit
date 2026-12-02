@@ -49,7 +49,7 @@ export function buildIcs({ firstDay, lastDay, hour, minute, title, description, 
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Alzheimer\'s Impact Movement//ASAP Act Social Toolkit//EN',
+    'PRODID:-//Alzheimer\'s Impact Movement//ASAP Act Daily Action Toolkit//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',

@@ -9,7 +9,7 @@ export const CONTENT = {
   // ------------------------------------------------------------- top of page
   heading: {
     project: 'ASAP Act Year-End Push',
-    title: 'Your Daily Social Toolkit',
+    title: 'Your Daily Action Toolkit',
     context: 'A post to share, plus a few more actions, every day through Friday, December 11',
   },
 

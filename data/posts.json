@@ -15,7 +15,8 @@
     "imageWidth and imageHeight (optional): only needed when the image is not 1080 x 1080.",
     "Order: the order of the entries in this file does not matter. In the gallery, committee posts come first for advocates who qualify, every other post is shuffled each time the page loads, and posts the advocate has already shared go to the back.",
     "{{leader}}: in a committee post, this becomes the committee's Chair (when the advocate's representative is a Republican) or Ranking Member (when they are a Democrat), tagged the same way {{members}} is.",
-    "{{ask:A|B}}: two wordings of the ask. A is used when the advocate's representative is the Speaker, the House Democratic Leader, or a committee Chair or Ranking Member (the list is in campaign.json). B is used for every other member and before a ZIP code is entered."
+    "{{ask:A|B}}: two wordings of the ask. A is used when the advocate's representative is the Speaker, the House Democratic Leader, or a committee Chair or Ranking Member (the list is in campaign.json). B is used for every other member and before a ZIP code is entered.",
+    "{{houseleader}}: inside wording B, the House leader that representative is asked to urge, tagged the same way {{members}} is. A Republican representative on one of the committees in campaign.json is asked to urge the Majority Leader, any other Republican the Speaker, and a Democrat the Minority Leader. Who holds each role is set under urge in campaign.json. Before a ZIP code is entered it shows as [House leadership], and when there is nobody to name it reads leadership."
   ],
   "posts": [
     {
@@ -101,7 +102,7 @@
       "id": "asap-poll",
       "category": "Take action",
       "title": "Lead with the poll",
-      "text": "A new bipartisan poll found 89% of midterm voters support the #ASAPAct. {{members}}, {{ask:please include|please urge leadership to include}} it in the year-end package so Medicare can cover blood tests that detect Alzheimer’s before symptoms appear.",
+      "text": "A new bipartisan poll found 89% of midterm voters support the #ASAPAct. {{members}}, {{ask:please include|please urge {{houseleader}} to include}} it in the year-end package so Medicare can cover blood tests that detect Alzheimer’s before symptoms appear.",
       "targets": "house",
       "image": "assets/posts/asap-poll.png",
       "thumb": "assets/posts/thumbs/asap-poll.jpg",
@@ -111,7 +112,7 @@
       "id": "asap-gap",
       "category": "Take action",
       "title": "Lead with the gap",
-      "text": "Under current law, Medicare can’t cover any screening test for diseases that cause dementia. Only Congress can fix that. {{members}}, {{ask:please include|please urge leadership to include}} the #ASAPAct in the year-end package.",
+      "text": "Under current law, Medicare can’t cover any screening test for diseases that cause dementia. Only Congress can fix that. {{members}}, {{ask:please include|please urge {{houseleader}} to include}} the #ASAPAct in the year-end package.",
       "targets": "house",
       "image": "assets/posts/asap-gap.png",
       "thumb": "assets/posts/thumbs/asap-gap.jpg",
@@ -121,7 +122,7 @@
       "id": "asap-deadline",
       "category": "Take action",
       "title": "Lead with the deadline",
-      "text": "Congress has a short window before the year ends, and 70% of voters say passing the #ASAPAct should be a priority in it. {{members}}, {{ask:let’s get this done.|please urge leadership to include it in the year-end package.}}",
+      "text": "Congress has a short window before the year ends, and 70% of voters say passing the #ASAPAct should be a priority in it. {{members}}, {{ask:let’s get this done.|please urge {{houseleader}} to include it in the year-end package.}}",
       "targets": "house",
       "image": "assets/posts/asap-deadline.png",
       "thumb": "assets/posts/thumbs/asap-deadline.jpg",
@@ -131,7 +132,7 @@
       "id": "asap-idea",
       "category": "Take action",
       "title": "Lead with the idea",
-      "text": "This is a mammogram moment for Alzheimer’s. A simple blood test can detect it before symptoms appear. {{members}}, help make sure Medicare can cover it. {{ask:Include|Please urge leadership to include}} the #ASAPAct in the year-end package.",
+      "text": "This is a mammogram moment for Alzheimer’s. A simple blood test can detect it before symptoms appear. {{members}}, help make sure Medicare can cover it. {{ask:Include|Please urge {{houseleader}} to include}} the #ASAPAct in the year-end package.",
       "targets": "house",
       "image": "assets/posts/asap-idea.png",
       "thumb": "assets/posts/thumbs/asap-idea.jpg",
@@ -141,7 +142,7 @@
       "id": "asap-momentum",
       "category": "Take action",
       "title": "Lead with the momentum",
-      "text": "More than 300 members of Congress have cosponsored the #ASAPAct, and voters across the political spectrum back it. {{members}}, {{ask:please make sure it’s in|please urge leadership to include it in}} the year-end package.",
+      "text": "More than 300 members of Congress have cosponsored the #ASAPAct, and voters across the political spectrum back it. {{members}}, {{ask:please make sure it’s in|please urge {{houseleader}} to include it in}} the year-end package.",
       "targets": "house",
       "image": "assets/posts/asap-momentum.png",
       "thumb": "assets/posts/thumbs/asap-momentum.jpg",
@@ -151,7 +152,7 @@
       "id": "asap-awareness",
       "category": "Take action",
       "title": "Lead with awareness",
-      "text": "Did you know Medicare can’t cover Alzheimer’s blood tests before symptoms appear? Most voters don’t. In a new poll, 85% had no idea. {{members}}, {{ask:please fix this by including|please urge leadership to fix this by including}} the #ASAPAct in the year-end package.",
+      "text": "Did you know Medicare can’t cover Alzheimer’s blood tests before symptoms appear? Most voters don’t. In a new poll, 85% had no idea. {{members}}, {{ask:please fix this by including|please urge {{houseleader}} to fix this by including}} the #ASAPAct in the year-end package.",
       "targets": "house",
       "image": "assets/posts/asap-awareness.png",
       "thumb": "assets/posts/thumbs/asap-awareness.jpg",
@@ -161,7 +162,7 @@
       "id": "asap-thank-cosponsor",
       "category": "Say thank you",
       "title": "Thank a cosponsor",
-      "text": "Thank you, {{members}}, for cosponsoring the #ASAPAct. Now let’s get it across the finish line. {{ask:Please push to include|Please urge leadership to include}} it in the year-end package.",
+      "text": "Thank you, {{members}}, for cosponsoring the #ASAPAct. Now let’s get it across the finish line. {{ask:Please push to include|Please urge {{houseleader}} to include}} it in the year-end package.",
       "targets": "house",
       "image": "assets/posts/asap-thank-cosponsor.png",
       "thumb": "assets/posts/thumbs/asap-thank-cosponsor.jpg",
@@ -174,9 +175,9 @@
       "id": "asap-personal-story",
       "category": "Share your story",
       "title": "Personal story",
-      "text": "Alzheimer’s is personal for me because [YOUR STORY IN ONE OR TWO SENTENCES]. That’s why I’m asking {{members}} {{ask:to include|to urge leadership to include}} the #ASAPAct in Congress’s year-end package.\n\nA simple blood test can now detect Alzheimer’s before symptoms appear. Under current law, Medicare can’t cover any screening test for diseases that cause dementia. The ASAP Act gives Medicare the authority to cover these tests through its existing evidence-based process.\n\nVoters agree. In a new bipartisan poll, 89% of midterm voters support the ASAP Act, and 70% say Congress should make passing it a priority before the year ends.\n\nPlease join me in asking your members of Congress to act.",
+      "text": "Alzheimer’s is personal for me because [YOUR STORY IN ONE OR TWO SENTENCES]. That’s why I’m asking {{members}} {{ask:to include|to urge {{houseleader}} to include}} the #ASAPAct in Congress’s year-end package.\n\nA simple blood test can now detect Alzheimer’s before symptoms appear. Under current law, Medicare can’t cover any screening test for diseases that cause dementia. The ASAP Act gives Medicare the authority to cover these tests through its existing evidence-based process.\n\nVoters agree. In a new bipartisan poll, 89% of midterm voters support the ASAP Act, and 70% say Congress should make passing it a priority before the year ends.\n\nPlease join me in asking your members of Congress to act.",
       "textByPlatform": {
-        "x": "Alzheimer’s is personal for me because [YOUR STORY IN ONE OR TWO SENTENCES]. That’s why I’m asking {{members}} {{ask:to include|to urge leadership to include}} the #ASAPAct in Congress’s year-end package."
+        "x": "Alzheimer’s is personal for me because [YOUR STORY IN ONE OR TWO SENTENCES]. That’s why I’m asking {{members}} {{ask:to include|to urge {{houseleader}} to include}} the #ASAPAct in Congress’s year-end package."
       },
       "targets": "house"
     },
@@ -184,9 +185,9 @@
       "id": "asap-early-detection",
       "category": "Take action",
       "title": "Why early detection matters",
-      "text": "Early detection changes what’s possible for people living with Alzheimer’s and their families. Fewer than 10% of people living with mild cognitive impairment ever receive a diagnosis, and today’s treatments work best when started early.\n\nBlood tests can now detect Alzheimer’s before symptoms appear, but Medicare can’t cover them for screening under current law. The ASAP Act would give Medicare the authority to cover them through its existing evidence-based process, without mandating coverage. Congress used the same approach for blood-based cancer screening in the MCED Act.\n\nThe bill has more than 300 cosponsors in the House and Senate, and a new bipartisan poll found 89% of midterm voters support it.\n\n{{members}}, I’m asking you {{ask:to include|to urge leadership to include}} the #ASAPAct in the year-end package.",
+      "text": "Early detection changes what’s possible for people living with Alzheimer’s and their families. Fewer than 10% of people living with mild cognitive impairment ever receive a diagnosis, and today’s treatments work best when started early.\n\nBlood tests can now detect Alzheimer’s before symptoms appear, but Medicare can’t cover them for screening under current law. The ASAP Act would give Medicare the authority to cover them through its existing evidence-based process, without mandating coverage. Congress used the same approach for blood-based cancer screening in the MCED Act.\n\nThe bill has more than 300 cosponsors in the House and Senate, and a new bipartisan poll found 89% of midterm voters support it.\n\n{{members}}, I’m asking you {{ask:to include|to urge {{houseleader}} to include}} the #ASAPAct in the year-end package.",
       "textByPlatform": {
-        "x": "Early detection changes what’s possible for people living with Alzheimer’s and their families. {{members}}, I’m asking you {{ask:to include|to urge leadership to include}} the #ASAPAct in the year-end package."
+        "x": "Early detection changes what’s possible for people living with Alzheimer’s and their families. {{members}}, I’m asking you {{ask:to include|to urge {{houseleader}} to include}} the #ASAPAct in the year-end package."
       },
       "targets": "house",
       "image": "assets/posts/asap-early-detection.png",
@@ -197,9 +198,9 @@
       "id": "asap-mammogram-moment",
       "category": "Take action",
       "title": "Mammogram moment",
-      "text": "When Congress enabled Medicare coverage of routine mammograms, screening rates soared and breast cancer deaths dropped significantly. Alzheimer’s deserves that same moment.\n\nA simple blood test can now detect Alzheimer’s before symptoms appear. The ASAP Act would create a pathway for Medicare to cover it, and 89% of midterm voters support the bill.\n\n{{members}}, {{ask:please include|please urge leadership to include}} the #ASAPAct in the year-end package.",
+      "text": "When Congress enabled Medicare coverage of routine mammograms, screening rates soared and breast cancer deaths dropped significantly. Alzheimer’s deserves that same moment.\n\nA simple blood test can now detect Alzheimer’s before symptoms appear. The ASAP Act would create a pathway for Medicare to cover it, and 89% of midterm voters support the bill.\n\n{{members}}, {{ask:please include|please urge {{houseleader}} to include}} the #ASAPAct in the year-end package.",
       "textByPlatform": {
-        "x": "When Congress enabled Medicare coverage of routine mammograms, screening rates soared and breast cancer deaths dropped significantly. Alzheimer’s deserves that same moment. {{members}}, {{ask:please include|please urge leadership to include}} the #ASAPAct in the year-end package."
+        "x": "When Congress enabled Medicare coverage of routine mammograms, screening rates soared and breast cancer deaths dropped significantly. Alzheimer’s deserves that same moment. {{members}}, {{ask:please include|please urge {{houseleader}} to include}} the #ASAPAct in the year-end package."
       },
       "targets": "house",
       "image": "assets/posts/asap-mammogram-moment.png",
@@ -212,7 +213,7 @@
       "id": "asap-caregivers",
       "category": "Take action",
       "title": "Lead with caregivers",
-      "text": "Nearly 13 million Americans provide unpaid care for people living with dementia, and too many feel they’re doing it alone. Early Alzheimer’s detection gives families time to plan together. {{members}}, {{ask:include|urge leadership to include}} the #ASAPAct in the year-end package.",
+      "text": "Nearly 13 million Americans provide unpaid care for people living with dementia, and too many feel they’re doing it alone. Early Alzheimer’s detection gives families time to plan together. {{members}}, {{ask:include|urge {{houseleader}} to include}} the #ASAPAct in the year-end package.",
       "targets": "house",
       "image": "assets/posts/asap-caregivers.png",
       "thumb": "assets/posts/thumbs/asap-caregivers.jpg",
@@ -222,7 +223,7 @@
       "id": "asap-sketch-right",
       "category": "Take action",
       "title": "What the sketch got right",
-      "text": "What SNL’s “Sister” sketch got right: caregiving can be isolating. Families shouldn’t have to face Alzheimer’s alone, or find out too late to plan. {{members}}, {{ask:include|urge leadership to include}} the #ASAPAct in the year-end package.",
+      "text": "What SNL’s “Sister” sketch got right: caregiving can be isolating. Families shouldn’t have to face Alzheimer’s alone, or find out too late to plan. {{members}}, {{ask:include|urge {{houseleader}} to include}} the #ASAPAct in the year-end package.",
       "targets": "house",
       "image": "assets/posts/asap-sketch-right.png",
       "thumb": "assets/posts/thumbs/asap-sketch-right.jpg",
@@ -232,7 +233,7 @@
       "id": "asap-sketch-poll",
       "category": "Take action",
       "title": "Sketch plus poll",
-      "text": "SNL’s “Sister” sketch got the whole country talking about caregiving. Voters are talking too: 89% support the #ASAPAct, which would help families catch Alzheimer’s before symptoms appear and plan ahead. {{members}}, {{ask:include|urge leadership to include}} it in the year-end package.",
+      "text": "SNL’s “Sister” sketch got the whole country talking about caregiving. Voters are talking too: 89% support the #ASAPAct, which would help families catch Alzheimer’s before symptoms appear and plan ahead. {{members}}, {{ask:include|urge {{houseleader}} to include}} it in the year-end package.",
       "targets": "house",
       "image": "assets/posts/asap-sketch-poll.png",
       "thumb": "assets/posts/thumbs/asap-sketch-poll.jpg",
@@ -242,9 +243,9 @@
       "id": "asap-caregiver-voice",
       "category": "Share your story",
       "title": "Caregiver voice",
-      "text": "If SNL’s “Sister” sketch made you laugh and wince at the same time, you’re in good company. For families facing Alzheimer’s, the reality is far less amusing. [OPTIONAL: YOUR CAREGIVING STORY IN ONE OR TWO SENTENCES]\n\nAs dementia progresses, caregivers often face mounting emotional, physical and financial strain. Early knowledge gives families more time to understand the diagnosis, begin treatment, plan ahead and seek support when it matters most.\n\nThe ASAP Act would create a pathway for Medicare to cover blood tests that detect Alzheimer’s before symptoms appear. In a new bipartisan poll, 89% of midterm voters support it.\n\n{{members}}, {{ask:please include|please urge leadership to include}} the #ASAPAct in the year-end package.\n\nIf you’re caring for someone living with dementia, you don’t have to face it alone. Call the Alzheimer’s Association® free 24/7 Helpline at 800.272.3900.",
+      "text": "If SNL’s “Sister” sketch made you laugh and wince at the same time, you’re in good company. For families facing Alzheimer’s, the reality is far less amusing. [OPTIONAL: YOUR CAREGIVING STORY IN ONE OR TWO SENTENCES]\n\nAs dementia progresses, caregivers often face mounting emotional, physical and financial strain. Early knowledge gives families more time to understand the diagnosis, begin treatment, plan ahead and seek support when it matters most.\n\nThe ASAP Act would create a pathway for Medicare to cover blood tests that detect Alzheimer’s before symptoms appear. In a new bipartisan poll, 89% of midterm voters support it.\n\n{{members}}, {{ask:please include|please urge {{houseleader}} to include}} the #ASAPAct in the year-end package.\n\nIf you’re caring for someone living with dementia, you don’t have to face it alone. Call the Alzheimer’s Association® free 24/7 Helpline at 800.272.3900.",
       "textByPlatform": {
-        "x": "If SNL’s “Sister” sketch made you laugh and wince at the same time, you’re in good company. For families facing Alzheimer’s, the reality is far less amusing. {{members}}, {{ask:please include|please urge leadership to include}} the #ASAPAct in the year-end package."
+        "x": "If SNL’s “Sister” sketch made you laugh and wince at the same time, you’re in good company. For families facing Alzheimer’s, the reality is far less amusing. {{members}}, {{ask:please include|please urge {{houseleader}} to include}} the #ASAPAct in the year-end package."
       },
       "targets": "house",
       "image": "assets/posts/asap-caregiver-voice.png",
@@ -255,9 +256,9 @@
       "id": "asap-caregiving-work",
       "category": "Take action",
       "title": "Caregiving and work",
-      "text": "Nearly 13 million Americans provide unpaid care for people living with dementia, and women carry a disproportionate share of that responsibility. Many are balancing careers, raising children and supporting aging parents at the same time.\n\nSNL’s “Sister” sketch played that tension for laughs. As Dr. Joanne Pike, president and CEO of the Alzheimer’s Association®, wrote in The Wall Street Journal, the reality for families facing dementia is “far less amusing.”\n\nEarly detection gives families more time to understand a diagnosis, plan ahead and seek support before a crisis forces the decision. The ASAP Act would give Medicare the authority to cover blood tests that detect Alzheimer’s before symptoms appear. It has more than 300 cosponsors in the House and Senate, and 89% of midterm voters support it.\n\n{{members}}, I’m asking you {{ask:to include|to urge leadership to include}} the #ASAPAct in the year-end package.",
+      "text": "Nearly 13 million Americans provide unpaid care for people living with dementia, and women carry a disproportionate share of that responsibility. Many are balancing careers, raising children and supporting aging parents at the same time.\n\nSNL’s “Sister” sketch played that tension for laughs. As Dr. Joanne Pike, president and CEO of the Alzheimer’s Association®, wrote in The Wall Street Journal, the reality for families facing dementia is “far less amusing.”\n\nEarly detection gives families more time to understand a diagnosis, plan ahead and seek support before a crisis forces the decision. The ASAP Act would give Medicare the authority to cover blood tests that detect Alzheimer’s before symptoms appear. It has more than 300 cosponsors in the House and Senate, and 89% of midterm voters support it.\n\n{{members}}, I’m asking you {{ask:to include|to urge {{houseleader}} to include}} the #ASAPAct in the year-end package.",
       "textByPlatform": {
-        "x": "Nearly 13 million Americans provide unpaid care for people living with dementia, and women carry a disproportionate share of that responsibility. {{members}}, I’m asking you {{ask:to include|to urge leadership to include}} the #ASAPAct in the year-end package."
+        "x": "Nearly 13 million Americans provide unpaid care for people living with dementia, and women carry a disproportionate share of that responsibility. {{members}}, I’m asking you {{ask:to include|to urge {{houseleader}} to include}} the #ASAPAct in the year-end package."
       },
       "targets": "house",
       "image": "assets/posts/asap-caregiving-work.png",

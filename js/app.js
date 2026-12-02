@@ -23,7 +23,8 @@ import { drawImpactCard, canvasToBlob } from './lib/sharecard.js';
 import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle } from './lib/members.js';
 import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT } from './lib/posttext.js';
 import {
-  indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, arrangePosts,
+  indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor,
+  arrangePosts,
 } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps } from './lib/platforms.js';
 import {
@@ -504,16 +505,27 @@ const currentRep = () => (social.delegation && social.delegation.rep) || null;
 const membersForPost = (post) => targetMembers(social.delegation, post.targets);
 /** The committee Chair or Ranking Member a committee post also tags, or null. */
 const leaderFor = (post) => (usesLeader(post) ? committeeLeaderFor(currentRep(), social.campaign, social.data) : null);
+/** The post worded for this advocate's representative. */
+const tailored = (post) => tailorPost(post, currentRep(), social.campaign);
+/**
+ * The House leader the post asks this representative to urge: the Speaker,
+ * the Majority Leader or the Minority Leader, or null when the post names nobody.
+ */
+const houseLeaderOf = (post) => (usesHouseLeader(tailored(post)) ? houseLeaderFor(currentRep(), social.campaign, social.data) : null);
 
 /** The finished post for one platform: worded for this representative, with every tag filled in. */
 function rendered(post, platform) {
-  return renderPost(tailorPost(post, currentRep(), social.campaign), membersForPost(post), platform, { leader: leaderFor(post) });
+  return renderPost(tailored(post), membersForPost(post), platform, { leader: leaderFor(post), houseLeader: houseLeaderOf(post) });
 }
 
-/** Everyone the post tags: the advocate's members, plus the committee leader on a committee post. */
-function tagTargets(post) {
-  const leader = leaderFor(post);
-  return [...membersForPost(post), ...(leader ? [leader.member] : [])];
+/** Everyone the post tags on a platform: the advocate's members, the committee leader on a committee post, and the House leader they are asked to urge. */
+function tagTargets(post, platform = 'x') {
+  // Read off the finished post, so the directions always match what the post says.
+  const seen = new Map();
+  for (const segment of rendered(post, platform).segments) {
+    if (segment.member && !seen.has(segment.member.id)) seen.set(segment.member.id, segment.member);
+  }
+  return [...seen.values()];
 }
 
 function segmentsHtml(segments) {
@@ -782,7 +794,7 @@ function renderPlatforms() {
 
 function renderPreview() {
   const m = social.modal;
-  const members = tagTargets(m.post);
+  const members = tagTargets(m.post, m.platform);
   const { text, segments } = rendered(m.post, m.platform);
   const name = PLATFORMS[m.platform].name;
 
@@ -893,7 +905,7 @@ function renderHow({ focus } = {}) {
     return;
   }
 
-  const members = tagTargets(m.post);
+  const members = tagTargets(m.post, m.platform);
   const { text } = rendered(m.post, m.platform);
   const result = buildSteps({
     platform: m.platform,

@@ -478,6 +478,47 @@ try {
     await c.close();
   });
 
+  // ------------------------------------------------- who is asked to urge whom
+  await step('the ask names the House leader to urge, and goes straight to House leaders', async () => {
+    const preview = async (zip, platform = 'x') => {
+      const { ctx: c, page: p } = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=${zip}#post=asap-gap`, wait: '#post-modal[open] .pstep' });
+      if (platform !== 'x') await p.click(`#tab-${platform}`);
+      const out = { text: await text(p, '.preview__text'), tagged: await text(p, '.tagging'), how: await text(p, '#modal-how') };
+      await c.close();
+      return out;
+    };
+    // MT-1 is a Republican who is not on either committee: urge the Speaker.
+    const speaker = await preview('59901');
+    assert.match(speaker.text, /@RepRyanZinke, please urge @SpeakerJohnson to include the #ASAPAct in the year-end package/);
+    assert.match(speaker.tagged, /Rep\. Ryan K\. Zinke.*@RepRyanZinke.*Speaker Mike Johnson.*@SpeakerJohnson/);
+    assert.match(speaker.how, /tags for Rep\. Ryan K\. Zinke and Speaker Mike Johnson/);
+    // NJ-7 is a Republican on Energy & Commerce: urge the Majority Leader.
+    assert.match((await preview('07023')).text, /@CongressmanKean, please urge Majority Leader @SteveScalise to include the #ASAPAct/);
+    // IL-13 is a Democrat: urge the Minority Leader.
+    const democrat = await preview('62701');
+    assert.match(democrat.text, /@RepNikkiB, please urge Minority Leader @RepJeffries to include the #ASAPAct/);
+    assert.match(democrat.tagged, /Minority Leader Hakeem S\. Jeffries.*@RepJeffries/);
+    // Facebook cannot be tagged ahead of time, so the name is written out with the role
+    // and the directions walk the advocate through tagging him.
+    const facebook = await preview('59901', 'facebook');
+    assert.match(facebook.text, /Rep\. Ryan K\. Zinke, please urge Speaker Mike Johnson to include/);
+    assert.match(facebook.how, /Speaker Mike Johnson: pick the Page at/);
+    // Instagram uses the account on file for him, so the role is written before the tag.
+    assert.match((await preview('59901', 'instagram')).text, /please urge Speaker @RepMikeJohnson to include/);
+    // NJ-6 is the Ranking Member of Energy & Commerce and LA-1 is the Majority
+    // Leader, so the ask goes straight to them.
+    for (const zip of ['07001', '70005']) {
+      const leader = await preview(zip);
+      assert.match(leader.text, /please include the #ASAPAct in the year-end package/);
+      assert.doesNotMatch(leader.text, /urge/);
+    }
+    // Before a ZIP code is entered there is nobody to name yet.
+    const { ctx: c, page: p } = await open('2026-12-05T10:00:00-06:00');
+    await p.locator('.thumb[data-thumb="asap-gap"]').click();
+    assert.match(await text(p, '.slide__text'), /\[your members of Congress\], please urge \[House leadership\] to include/);
+    await c.close();
+  });
+
   // --------------------------------------------------------------- links
   await step('a link with ?zip= and #post= opens ready to go', async () => {
     const { ctx: c, page: p } = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=99501#post=asap-thank-cosponsor`, wait: '#post-modal[open] .pstep' });

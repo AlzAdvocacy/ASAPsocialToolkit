@@ -1,0 +1,16 @@
+{
+  "name": "asap-social-toolkit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A daily toolkit for advocates in the ASAP Act year-end push: a gallery of posts that tag their representative, plus calls, letters and invitations, with a countdown, a tally and badges.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build:data": "node scripts/build-data.mjs",
+    "test": "node --test tests/lib.test.js tests/social.test.js",
+    "test:e2e": "node tests/e2e.mjs"
+  }
+}

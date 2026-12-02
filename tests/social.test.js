@@ -1,0 +1,418 @@
+// Checks for the post side of the tool: ZIP codes and members, tags, the
+// directions for each platform, who sees which post, and the gallery.
+// Run with:  npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+import { parseDistricts, delegationFor, targetMembers, districtLabel } from '../js/lib/members.js';
+import { renderPost, mentionFor, xLength, MEMBERS_PLACEHOLDER, templateFor, blueskyLength, BLUESKY_LIMIT } from '../js/lib/posttext.js';
+import { PLATFORM_ORDER, shareUrl, buildSteps } from '../js/lib/platforms.js';
+import { galleryOrder, stepIndex, keepPlace, thumbFor, sharedPostIds, sharedPlatformsFor, cleanShareLog } from '../js/lib/gallery.js';
+import { indexCampaign, qualifies, isRestricted, tailorPost, repFacts, arrangePosts, isCommitteePost, committeeLeaderFor, usesLeader } from '../js/lib/audience.js';
+
+const sen1 = { id: 'A1', name: 'Ada One', last: 'One', title: 'Sen.', x: 'SenOne', fb: 'SenatorOne', ig: 'sen.one', li: null };
+const sen2 = { id: 'B2', name: 'Bo Two', last: 'Two', title: 'Sen.', x: null, fb: null, ig: null, li: null };
+const rep = { id: 'C3', name: 'Cy Three', last: 'Three', title: 'Rep.', x: 'RepThree', fb: 'RepThree', ig: 'repthree', li: 'https://www.linkedin.com/in/rep-three/' };
+const data = {
+  states: {
+    ZZ: { name: 'Zedland', sen: [sen1, sen2], rep: { 1: rep, 2: { ...rep, id: 'D4', name: 'Di Four' } } },
+    DC: { name: 'District of Columbia', sen: [], rep: { 0: { ...rep, title: 'Del.' } } },
+  },
+};
+const post = { id: 'p', text: 'Thank you {{members}} for listening. #ENDALZ', targets: 'all' };
+
+test('ZIP values split into districts', () => {
+  assert.deepEqual(parseDistricts('ZZ1|ZZ12'), [{ state: 'ZZ', district: '1' }, { state: 'ZZ', district: '12' }]);
+  assert.deepEqual(parseDistricts(undefined), []);
+});
+
+test('delegation, vacancies and labels', () => {
+  const d = delegationFor(data, 'ZZ', '1');
+  assert.equal(d.senators.length, 2);
+  assert.equal(d.rep.id, 'C3');
+  assert.equal(delegationFor(data, 'ZZ', '9').vacant, true);
+  assert.equal(delegationFor(data, 'QQ', '1'), null);
+  assert.equal(districtLabel(data, 'ZZ', '2'), 'Zedland, District 2');
+  assert.equal(districtLabel(data, 'DC', '0'), 'District of Columbia (at-large)');
+});
+
+test('targets choose the right members and never leave a post untagged', () => {
+  const d = delegationFor(data, 'ZZ', '1');
+  assert.equal(targetMembers(d, 'all').length, 3);
+  assert.deepEqual(targetMembers(d, 'senate').map((m) => m.id), ['A1', 'B2']);
+  assert.deepEqual(targetMembers(d, 'house').map((m) => m.id), ['C3']);
+  // DC has no senators: a Senate post falls back to the delegate.
+  assert.equal(targetMembers(delegationFor(data, 'DC', '0'), 'senate').length, 1);
+  assert.deepEqual(targetMembers(null, 'all'), []);
+});
+
+test('each platform gets the right kind of tag', () => {
+  assert.deepEqual(mentionFor(sen1, 'x'), { text: '@SenOne', live: true });
+  assert.deepEqual(mentionFor(sen1, 'instagram'), { text: '@sen.one', live: true });
+  assert.deepEqual(mentionFor(sen1, 'facebook'), { text: 'Sen. Ada One', live: false });
+  assert.deepEqual(mentionFor(sen1, 'linkedin'), { text: 'Sen. Ada One', live: false });
+  assert.deepEqual(mentionFor(sen2, 'x'), { text: 'Sen. Bo Two', live: false });
+});
+
+test('post text is filled in per platform', () => {
+  assert.equal(renderPost(post, [sen1, rep], 'x').text, 'Thank you @SenOne @RepThree for listening. #ENDALZ');
+  assert.equal(renderPost(post, [sen1, rep], 'instagram').text, 'Thank you @sen.one @repthree for listening. #ENDALZ');
+  assert.equal(renderPost(post, [sen1, sen2, rep], 'facebook').text, 'Thank you Sen. Ada One, Sen. Bo Two and Rep. Cy Three for listening. #ENDALZ');
+  // A missing handle becomes a name inside a readable list.
+  assert.equal(renderPost(post, [sen1, sen2, rep], 'x').text, 'Thank you @SenOne, Sen. Bo Two and @RepThree for listening. #ENDALZ');
+  assert.equal(renderPost(post, [], 'x').text, `Thank you ${MEMBERS_PLACEHOLDER} for listening. #ENDALZ`);
+});
+
+test('platform-specific wording wins when present', () => {
+  const p = { ...post, textByPlatform: { x: 'Short {{members}}' } };
+  assert.equal(renderPost(p, [rep], 'x').text, 'Short @RepThree');
+  assert.equal(renderPost(p, [rep], 'facebook').text, 'Thank you Rep. Cy Three for listening. #ENDALZ');
+});
+
+test('X length counts links as 23 and emoji as 2', () => {
+  assert.equal(xLength('hello'), 5);
+  assert.equal(xLength('see https://example.org/a/very/long/address/indeed/yes'), 4 + 23);
+  assert.equal(xLength('💜'), 2);
+});
+
+test('share links carry the text for X and LinkedIn only', () => {
+  const text = "Alzheimer's & more @SenOne #ENDALZ";
+  assert.equal(shareUrl('x', text), 'https://x.com/intent/post?text=Alzheimer%27s%20%26%20more%20%40SenOne%20%23ENDALZ');
+  assert.ok(shareUrl('linkedin', text).startsWith('https://www.linkedin.com/feed/?shareActive=true&text=Alzheimer%27s'));
+  assert.equal(shareUrl('facebook', text), 'https://www.facebook.com/');
+  assert.equal(shareUrl('instagram', text), 'https://www.instagram.com/');
+});
+
+test('Bluesky opens with the post written and fills in names for the advocate to tag', () => {
+  assert.equal(PLATFORM_ORDER[PLATFORM_ORDER.length - 1], 'bluesky', 'Bluesky is the last option');
+  assert.equal(shareUrl('bluesky', "Alzheimer's & more #ENDALZ"), 'https://bsky.app/intent/compose?text=Alzheimer%27s%20%26%20more%20%23ENDALZ');
+
+  // No Bluesky accounts are on file, so the member's name is written, like LinkedIn.
+  assert.deepEqual(mentionFor(rep, 'bluesky'), { text: 'Rep. Cy Three', live: false });
+  const post = { id: 'p', text: 'A long version for Facebook. {{members}}', textByPlatform: { x: 'Short. {{members}}' } };
+  assert.equal(templateFor(post, 'bluesky'), 'Short. {{members}}', 'the short X wording is used on Bluesky');
+  assert.equal(templateFor({ ...post, textByPlatform: { x: 'Short.', bluesky: 'Its own.' } }, 'bluesky'), 'Its own.');
+  assert.equal(templateFor(post, 'facebook'), post.text);
+  assert.equal(renderPost(post, [rep], 'bluesky').text, 'Short. Rep. Cy Three');
+
+  assert.equal(blueskyLength('abc'), 3);
+  const steps = buildSteps({ platform: 'bluesky', device: 'computer', hasImage: true, canCopyImage: true, members: [rep], pasteKeys: ['Ctrl', 'V'] });
+  assert.deepEqual(steps.steps.map((s) => s.title), ['Copy the image', 'Open Bluesky with your post already written', 'Add the image', 'Tag your members of Congress', 'Post', 'Come back and check it off']);
+});
+
+test('every platform and device produces steps that end with the confirm button', () => {
+  for (const platform of PLATFORM_ORDER) {
+    for (const device of ['computer', 'phone']) {
+      for (const hasImage of [true, false]) {
+        for (const canCopyImage of [true, false]) {
+          const result = buildSteps({ platform, device, hasImage, canCopyImage, members: [sen1, sen2, rep], pasteKeys: ['Ctrl', 'V'] });
+          assert.equal(result.available, true);
+          const last = result.steps[result.steps.length - 1];
+          assert.equal(last.actions[0].action, 'confirm');
+          const actions = result.steps.flatMap((s) => (s.actions || []).map((a) => a.action));
+          assert.ok(actions.includes('open'), `${platform} has an open button`);
+          // Platforms without click-to-post must copy the text for the advocate.
+          if (platform === 'facebook' || platform === 'instagram') assert.ok(actions.includes('copy-text'));
+          // An image always comes with a way to get it.
+          if (hasImage) assert.ok(actions.includes('download-image') || actions.includes('copy-image'));
+          if (!hasImage) assert.ok(!actions.includes('download-image') && !actions.includes('copy-image'));
+          // A post with no graphic invites the advocate's own photo on every platform.
+          const titles = result.steps.map((s) => s.title);
+          assert.equal(titles.some((title) => /photo of your own/.test(title)), !hasImage, `${platform} ${device} own-photo step`);
+          if (device === 'phone') assert.ok(!actions.includes('copy-image'), 'phones save the image instead of copying it');
+        }
+      }
+    }
+  }
+});
+
+test('instructions escape member names', () => {
+  const odd = { ...rep, name: 'Cy <b>Three</b>' };
+  const html = buildSteps({ platform: 'facebook', device: 'computer', hasImage: false, canCopyImage: false, members: [odd] }).steps.map((s) => s.html).join('');
+  assert.ok(!html.includes('<b>Three</b>'));
+  assert.ok(html.includes('&lt;b&gt;Three&lt;/b&gt;'));
+});
+
+test('the gallery opens on a post the advocate has not shared yet', () => {
+  const posts = ['a', 'b', 'c', 'd'].map((id) => ({ id }));
+  const ids = (list) => list.map((p) => p.id).join('');
+  assert.equal(ids(galleryOrder(posts)), 'abcd');
+  assert.equal(ids(galleryOrder(posts, new Set(['a', 'c']))), 'bdac');
+  assert.equal(ids(galleryOrder(posts, new Set(['a', 'b', 'c', 'd']))), 'abcd');
+  assert.equal(galleryOrder(posts, new Set(['zzz'])).length, 4);
+});
+
+test('the gallery goes round in both directions and keeps its place', () => {
+  assert.equal(stepIndex(0, 1, 5), 1);
+  assert.equal(stepIndex(4, 1, 5), 0);
+  assert.equal(stepIndex(0, -1, 5), 4);
+  assert.equal(stepIndex(7, 0, 5), 2);
+  assert.equal(stepIndex(3, 1, 0), 0);
+  const posts = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  assert.equal(keepPlace(posts, 'c'), 2);
+  assert.equal(keepPlace(posts, 'gone'), 0);
+  assert.equal(keepPlace(posts, undefined), 0);
+});
+
+test('the record of shared posts is read by post, by platform and by day', () => {
+  const log = { 'asap-poll:x': '2026-12-02', 'asap-poll:facebook': '2026-12-03', 'asap-gap:x': '2026-12-03' };
+  assert.deepEqual([...sharedPostIds(log)].sort(), ['asap-gap', 'asap-poll']);
+  assert.deepEqual(sharedPlatformsFor(log, 'asap-poll').sort(), ['facebook', 'x']);
+  assert.deepEqual(sharedPlatformsFor(log, 'asap-poll', '2026-12-03'), ['facebook']);
+  assert.deepEqual(sharedPlatformsFor(log, 'asap-po'), [], 'a post id that only starts the same is a different post');
+  assert.deepEqual(sharedPostIds(null).size, 0);
+  // A damaged or tampered record is cleaned up, not trusted.
+  assert.deepEqual(cleanShareLog({ 'asap-poll:x': '2026-12-02', '<b>:x': '2026-12-02', 'asap-gap:x': 5, nonsense: '2026-12-02', 'asap-gap:bluesky': 'today' }), { 'asap-poll:x': '2026-12-02' });
+  assert.deepEqual(cleanShareLog('nonsense'), {});
+});
+
+test('the strip under the gallery uses the small picture when a post has one', () => {
+  assert.equal(thumbFor({ image: 'big.png', thumb: 'small.jpg' }), 'small.jpg');
+  assert.equal(thumbFor({ image: 'big.png' }), 'big.png');
+  assert.equal(thumbFor({}), '');
+});
+
+test('posts limited to some advocates only show when the representative qualifies', () => {
+  const index = indexCampaign({
+    cosponsors: [{ id: 'C3' }, { id: 'D4' }],
+    committees: [{ key: 'ec', name: 'Energy & Commerce', members: [{ id: 'D4' }, { id: 'E5' }] }],
+  });
+  const onlyCosponsor = { id: 'C3' };
+  const committeeCosponsor = { id: 'D4' };
+  const onlyCommittee = { id: 'E5' };
+  const neither = { id: 'F6' };
+
+  const open = { id: 'a', text: '{{members}}' };
+  const thank = { id: 'b', text: '{{members}}', audience: { cosponsor: true } };
+  const committee = { id: 'c', text: '{{members}} {{committee}}', audience: { committee: true } };
+  const both = { id: 'd', text: '{{members}}', audience: { committee: true, cosponsor: true } };
+  const offCommittee = { id: 'e', text: '{{members}}', audience: { committee: false } };
+
+  assert.equal(isRestricted(open), false);
+  assert.equal(isRestricted(thank), true);
+
+  // Posts for everyone always show, even before a ZIP code is entered.
+  assert.equal(qualifies(open, null, index), true);
+  assert.equal(qualifies(open, neither, null), true);
+
+  // Limited posts stay hidden with no representative, a vacant seat or no campaign file.
+  for (const post of [thank, committee, both]) {
+    assert.equal(qualifies(post, null, index), false);
+    assert.equal(qualifies(post, committeeCosponsor, null), false);
+  }
+
+  assert.deepEqual([onlyCosponsor, committeeCosponsor, onlyCommittee, neither].map((r) => qualifies(thank, r, index)), [true, true, false, false]);
+  assert.deepEqual([onlyCosponsor, committeeCosponsor, onlyCommittee, neither].map((r) => qualifies(committee, r, index)), [false, true, true, false]);
+  assert.deepEqual([onlyCosponsor, committeeCosponsor, onlyCommittee, neither].map((r) => qualifies(both, r, index)), [false, true, false, false]);
+  assert.deepEqual([onlyCosponsor, committeeCosponsor, onlyCommittee, neither].map((r) => qualifies(offCommittee, r, index)), [true, false, false, true]);
+
+  assert.deepEqual(repFacts(committeeCosponsor, index), { cosponsor: true, committee: 'Energy & Commerce', leader: false });
+  const filledPost = tailorPost({ ...committee, textByPlatform: { x: 'short {{committee}}' } }, onlyCommittee, index);
+  assert.equal(filledPost.text, '{{members}} Energy & Commerce');
+  assert.equal(filledPost.textByPlatform.x, 'short Energy & Commerce');
+  assert.equal(committee.text, '{{members}} {{committee}}', 'the original post is not changed');
+});
+
+test('committee posts tag the Chair for Republicans and the Ranking Member for Democrats', () => {
+  const data = { states: { XX: { rep: {
+    1: { id: 'R1', name: 'Rae Red', title: 'Rep.', x: 'RepRed' },
+    2: { id: 'D1', name: 'Dee Blue', title: 'Rep.', x: 'RepBlue' },
+    3: { id: 'CH', name: 'Cal Chair', title: 'Rep.', x: 'ChairCal', ig: null },
+    4: { id: 'RM', name: 'Ria Ranking', title: 'Rep.', x: null },
+    5: { id: 'ZZ', name: 'Zed Other', title: 'Rep.', x: 'RepZed' },
+  } } } };
+  const index = indexCampaign({
+    leaders: [{ id: 'CH' }, { id: 'RM' }],
+    committees: [{ key: 'c', name: 'Ways & Means', chair: { id: 'CH' }, rankingMember: { id: 'RM' },
+      members: [{ id: 'R1', party: 'R' }, { id: 'D1', party: 'D' }] }],
+  });
+  const red = data.states.XX.rep[1];
+  const blue = data.states.XX.rep[2];
+  const other = data.states.XX.rep[5];
+
+  const forRed = committeeLeaderFor(red, index, data);
+  assert.equal(forRed.role, 'Chair');
+  assert.equal(forRed.member.id, 'CH');
+  const forBlue = committeeLeaderFor(blue, index, data);
+  assert.equal(forBlue.role, 'Ranking Member');
+  assert.equal(forBlue.member.id, 'RM');
+  assert.equal(committeeLeaderFor(other, index, data), null);
+  assert.equal(committeeLeaderFor(null, index, data), null);
+
+  const post = { id: 'p', text: '{{members}}, please urge {{leader}} to include it.', audience: { committee: true } };
+  assert.equal(usesLeader(post), true);
+  assert.equal(usesLeader({ text: '{{members}}' }), false);
+  // A handle becomes "Chair @handle"; with no handle the name is written out.
+  assert.equal(renderPost(post, [red], 'x', { leader: forRed }).text, '@RepRed, please urge Chair @ChairCal to include it.');
+  assert.equal(renderPost(post, [blue], 'x', { leader: forBlue }).text, '@RepBlue, please urge Ranking Member Ria Ranking to include it.');
+  assert.equal(renderPost(post, [red], 'facebook', { leader: forRed }).text, 'Rep. Rae Red, please urge Chair Cal Chair to include it.');
+  // The leader is a tag like any other, so the page can highlight it and walk the advocate through tagging.
+  const tags = renderPost(post, [red], 'x', { leader: forRed }).segments.filter((s) => s.member);
+  assert.deepEqual(tags.map((s) => [s.text, s.live]), [['@RepRed', true], ['@ChairCal', true]]);
+  // Before a ZIP code is entered there is nobody to name yet.
+  assert.match(renderPost(post, [], 'x').text, /\[your committee\u2019s Chair or Ranking Member\]/);
+});
+
+test('the ask is worded for leaders or for every other member', () => {
+  const index = indexCampaign({ leaders: [{ id: 'SP' }], cosponsors: [], committees: [] });
+  const post = {
+    id: 'p',
+    text: '{{members}}, {{ask:please include|please urge leadership to include}} it. {{ask:Thanks.|Thank you.}}',
+    textByPlatform: { x: '{{members}} {{ask:include|urge leadership to include}} it' },
+  };
+  const speaker = tailorPost(post, { id: 'SP' }, index);
+  assert.equal(speaker.text, '{{members}}, please include it. Thanks.');
+  assert.equal(speaker.textByPlatform.x, '{{members}} include it');
+  const anyone = tailorPost(post, { id: 'ZZ' }, index);
+  assert.equal(anyone.text, '{{members}}, please urge leadership to include it. Thank you.');
+  assert.equal(anyone.textByPlatform.x, '{{members}} urge leadership to include it');
+  // Before a ZIP code is entered, the wording for every other member is shown.
+  assert.equal(tailorPost(post, null, index).text, anyone.text);
+  assert.equal(tailorPost(post, null, null).text, anyone.text);
+});
+
+test('committee posts come first and the rest follow the shuffle', () => {
+  const posts = [
+    { id: 'a' },
+    { id: 'c1', audience: { committee: true } },
+    { id: 'b', audience: { cosponsor: true } },
+    { id: 'c2', audience: { committee: true, cosponsor: true } },
+    { id: 'd', audience: { committee: false } },
+  ];
+  assert.deepEqual(posts.map(isCommitteePost), [false, true, false, true, false]);
+
+  const rank = new Map([['a', 0.9], ['c1', 0.8], ['b', 0.1], ['c2', 0.2], ['d', 0.5]]);
+  assert.deepEqual(arrangePosts(posts, rank).map((p) => p.id), ['c2', 'c1', 'b', 'd', 'a']);
+
+  // With no shuffle the file order is kept, committee posts still first.
+  assert.deepEqual(arrangePosts(posts, null).map((p) => p.id), ['c1', 'c2', 'a', 'b', 'd']);
+  // The list handed in is not changed.
+  assert.deepEqual(posts.map((p) => p.id), ['a', 'c1', 'b', 'c2', 'd']);
+
+  // Whatever the shuffle, committee posts never fall below the others.
+  for (let run = 0; run < 200; run++) {
+    const random = new Map(posts.map((p) => [p.id, Math.random()]));
+    const order = arrangePosts(posts, random).map((p) => p.id);
+    assert.deepEqual(order.slice(0, 2).sort(), ['c1', 'c2']);
+    assert.equal(order.length, posts.length);
+  }
+});
+
+test('one story post always lands near the top, behind any committee posts', () => {
+  const posts = [
+    { id: 'a', category: 'Take action' },
+    { id: 'b', category: 'Take action' },
+    { id: 's1', category: 'Share your story' },
+    { id: 'c', category: 'Take action' },
+    { id: 'd', category: 'Say thank you' },
+    { id: 's2', category: 'Share your story' },
+    { id: 'e', category: 'Take action' },
+    { id: 'f', category: 'Take action' },
+    { id: 'g', category: 'Take action' },
+  ];
+  const committee = [
+    { id: 'k1', category: 'Take action', audience: { committee: true } },
+    { id: 'ks', category: 'Share your story', audience: { committee: true } },
+  ];
+  const options = { featuredCategory: 'Share your story', slots: 6, spot: 0.5 };
+  const ids = (list) => list.map((p) => p.id);
+
+  // File order, with the first story post moved to the middle of the top 6.
+  assert.deepEqual(ids(arrangePosts(posts, null, options)), ['a', 'b', 'c', 's1', 'd', 's2', 'e', 'f', 'g']);
+  // Whichever story post the shuffle ranks first is the one that is featured.
+  const rank = new Map(ids(posts).map((id, i) => [id, id === 's2' ? -1 : i]));
+  assert.equal(arrangePosts(posts, rank, { ...options, spot: 0 })[0].id, 's2');
+  // With committee posts, the story post sits right behind them, whatever the spot.
+  for (const spot of [0, 0.5, 0.99]) {
+    assert.deepEqual(ids(arrangePosts([...posts, ...committee], null, { ...options, spot })).slice(0, 3), ['k1', 'ks', 's1']);
+  }
+  // No featured category: nothing is moved.
+  assert.deepEqual(ids(arrangePosts(posts, null)), ids(posts));
+  // A category with no posts: nothing is moved.
+  assert.deepEqual(ids(arrangePosts(posts, null, { ...options, featuredCategory: 'Nope' })), ids(posts));
+
+  // Whatever the shuffle and the layout, a story post is in the first two rows.
+  for (let run = 0; run < 300; run++) {
+    const random = new Map(ids(posts).map((id) => [id, Math.random()]));
+    for (const columns of [1, 2, 3]) {
+      const order = ids(arrangePosts(posts, random, { featuredCategory: 'Share your story', slots: columns * 2, spot: Math.random() }));
+      const first = order.findIndex((id) => id.startsWith('s'));
+      assert.ok(first < columns * 2, `story post at ${first} with ${columns} across`);
+      assert.equal(new Set(order).size, posts.length);
+    }
+  }
+});
+
+test('the shipped data files are consistent', async () => {
+  const members = JSON.parse(await readFile(new URL('../data/members.json', import.meta.url), 'utf8'));
+  const posts = JSON.parse(await readFile(new URL('../data/posts.json', import.meta.url), 'utf8')).posts;
+
+  const ids = posts.map((p) => p.id);
+  assert.equal(new Set(ids).size, ids.length, 'post ids are unique');
+  for (const p of posts) {
+    assert.match(p.id, /^[a-z0-9-]+$/);
+    assert.ok(p.text.includes('{{members}}'), `${p.id} tags members`);
+    assert.ok(['all', 'senate', 'house'].includes(p.targets || 'all'));
+    if (p.image) await readFile(new URL(`../${p.image}`, import.meta.url));
+    if (p.thumb) await readFile(new URL(`../${p.thumb}`, import.meta.url));
+    assert.ok(!p.thumb || p.image, `${p.id} has a small picture only if it has a graphic`);
+  }
+
+  // Who qualifies for the limited posts.
+  const campaign = JSON.parse(await readFile(new URL('../data/campaign.json', import.meta.url), 'utf8'));
+  const houseIds = new Set(Object.values(members.states).flatMap((s) => Object.values(s.rep)).filter(Boolean).map((r) => r.id));
+  const listed = [...campaign.cosponsors, ...campaign.committees.flatMap((c) => c.members)];
+  for (const m of listed) assert.ok(houseIds.has(m.id), `${m.name} (${m.id}) in campaign.json is a current House member`);
+  const seats = campaign.committees.flatMap((c) => c.members.map((m) => m.id));
+  assert.equal(new Set(seats).size, seats.length, 'nobody is listed on two committees');
+  for (const p of posts) {
+    const usesCommittee = JSON.stringify(p).includes('{{committee}}');
+    if (usesCommittee) assert.equal(p.audience && p.audience.committee, true, `${p.id} names a committee, so it must be limited to committee members`);
+    if (p.audience) assert.equal(p.targets, 'house', `${p.id} is limited by House member, so it must tag the House member`);
+    if (usesLeader(p)) assert.equal(p.audience && p.audience.committee, true, `${p.id} tags a committee leader, so it must be limited to committee members`);
+  }
+  for (const c of campaign.committees) {
+    assert.ok(houseIds.has(c.chair.id) && houseIds.has(c.rankingMember.id), `${c.name} has a Chair and Ranking Member on file`);
+    for (const m of c.members) assert.ok(['R', 'D'].includes(m.party), `${m.name} has a party`);
+  }
+  for (const m of campaign.leaders) assert.ok(houseIds.has(m.id), `${m.name} in leaders is a current House member`);
+  // Every post still fits X and Bluesky for every wording: leaders, other members,
+  // and each committee with its Chair or Ranking Member tagged.
+  const index = indexCampaign(campaign);
+  const longHandle = { id: 'LONG', name: 'Marjorie Taylor Greene Jr., III', title: 'Rep.', x: 'RepStricklandWA' };
+  const variants = [{ rep: null, leader: null }, { rep: { id: campaign.leaders[0].id }, leader: null }];
+  for (const c of campaign.committees) {
+    for (const party of ['R', 'D']) {
+      const member = c.members.find((m) => m.party === party);
+      variants.push({ rep: member, leader: committeeLeaderFor(member, index, members) });
+    }
+  }
+  for (const p of posts) {
+    for (const v of variants) {
+      if (v.rep && !qualifies(p, v.rep, index) && p.audience) continue;
+      const tailored = tailorPost(p, v.rep, index);
+      const onX = renderPost(tailored, [longHandle], 'x', { leader: v.leader }).text;
+      const onSky = renderPost(tailored, [longHandle], 'bluesky', { leader: v.leader }).text;
+      assert.ok(!/\{\{/.test(onX + onSky), `${p.id} has no unfilled token`);
+      assert.ok(xLength(onX) <= 280, `${p.id} is ${xLength(onX)} characters on X`);
+      assert.ok(blueskyLength(onSky) <= BLUESKY_LIMIT, `${p.id} is ${blueskyLength(onSky)} characters on Bluesky`);
+    }
+  }
+  assert.ok(index.cosponsors.size > 200);
+
+  let checked = 0;
+  for (let digit = 0; digit < 10; digit++) {
+    const shard = JSON.parse(await readFile(new URL(`../data/zips/${digit}.json`, import.meta.url), 'utf8'));
+    for (const [zip, value] of Object.entries(shard)) {
+      assert.equal(zip[0], String(digit));
+      for (const d of parseDistricts(value)) {
+        const st = members.states[d.state];
+        assert.ok(st, `${zip} points at a known state`);
+        assert.ok(st.rep[d.district] || members.vacant.includes(`${d.state}${d.district}`), `${zip} -> ${d.state}${d.district} has a member or is a listed vacancy`);
+        checked++;
+      }
+    }
+  }
+  assert.ok(checked > 30000);
+});

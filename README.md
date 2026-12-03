@@ -280,25 +280,28 @@ Wording B names the House leader that representative is asked to urge:
 
 | The advocate's representative is | The post asks them to |
 | --- | --- |
-| The Speaker, the House Majority Leader, the House Democratic Leader, or a Chair or Ranking Member of Energy & Commerce or Ways & Means | Wording A: include the ASAP Act in the year-end package |
-| A Republican who is not on either committee | Wording B: urge the Speaker to include it, as in "please urge @SpeakerJohnson to include" |
-| A Republican on Energy & Commerce or Ways & Means | Wording B: urge the Majority Leader, as in "please urge Majority Leader @SteveScalise to include" |
-| A Democrat, on a committee or not | Wording B: urge the Minority Leader, as in "please urge Minority Leader @RepJeffries to include" |
+| The Speaker, the House Democratic Leader, or a Chair or Ranking Member of Energy & Commerce or Ways & Means | Wording A: include the ASAP Act in the year-end package |
+| A Republican on Energy & Commerce or Ways & Means | Wording B: urge that committee's Chair, as in "please urge Chair @RepGuthrie to include" |
+| A Democrat on Energy & Commerce or Ways & Means | Wording B: urge that committee's Ranking Member, as in "please urge Ranking Member @FrankPallone to include" |
+| A Republican who is not on either committee | Wording B: urge the Speaker, as in "please urge @SpeakerJohnson to include" |
+| A Democrat who is not on either committee | Wording B: urge the Minority Leader, as in "please urge Minority Leader @RepJeffries to include" |
 | Not known yet (no ZIP code) | Wording B, with [House leadership] where the leader will go |
 
-In `posts.json`, wording B holds `{{houseleader}}` where the leader goes. Who
-holds each role is listed under `urge` in `data/campaign.json`, and the 7
-leaders who are asked directly are listed under `leaders`.
+In `posts.json`, wording B holds `{{houseleader}}` where the leader goes. The
+Speaker and the Minority Leader are set under `urge` in
+`data/campaign.json`, each committee's Chair and Ranking Member are listed
+with the committee, and the 6 leaders who are asked directly are listed under
+`leaders`.
 
 How the leader is written:
 
 - **X and Instagram** tag the leader. The role is written before the tag
   unless the account name already says it, so it is "@SpeakerJohnson" and
-  "Majority Leader @SteveScalise".
+  "Chair @RepGuthrie".
 - **Facebook, LinkedIn and Bluesky** write the name with the role, "Speaker
   Mike Johnson", and the directions walk the advocate through tagging him,
   the same way they do for the advocate's own representative.
-- **Room is made for the tag.** Naming a leader adds up to 19 characters.
+- **Room is made for the tag.** Naming a leader adds up to 20 characters.
   When that would push a post over the X or Bluesky limit, the role is dropped
   and the tag kept ("please urge @RepJeffries to"). If it still does not fit,
   a representative who is written out by name because no account is on file is
@@ -317,7 +320,6 @@ Things to confirm:
   | --- | --- | --- | --- |
   | Speaker Johnson | `@SpeakerJohnson` | `@speakermjohnson` | `SpeakerJohnson` |
   | Minority Leader Jeffries | `@RepJeffries` | `@repjeffries` | `RepJeffries` |
-  | Majority Leader Scalise | `@SteveScalise` | `@stevescalise` | `RepSteveScalise` |
 
   The Speaker's and the Minority Leader's were checked on December 2, 2026 by
   web search against their profile pages. Their official websites could not be
@@ -325,8 +327,15 @@ Things to confirm:
   Two things that check turned up: the Speaker's Instagram is
   `@speakermjohnson`, and `@speakerjohnson` there belongs to somebody else; and
   the Minority Leader's Facebook Page is `RepJeffries`, not the
-  `RepHakeemJeffries` the member data had. The Majority Leader's accounts are
-  the ones in the member data and were not checked the same way.
+  `RepHakeemJeffries` the member data had. The Chairs and Ranking Members are tagged with the
+  accounts in the member data: `@RepGuthrie` and `@FrankPallone` for Energy &
+  Commerce, `@RepJasonSmith` and `@RepRichardNeal` for Ways & Means. No
+  Instagram account is on file for the Ways & Means Chair or Ranking Member,
+  so on Instagram those two are written out by name and not tagged.
+- **Committee members hear one name.** A committee member's constituents are
+  asked to urge the same Chair or Ranking Member in the posts for everyone as
+  in the committee posts. Nobody is asked to urge the Majority Leader, and his
+  own constituents are asked to urge the Speaker like any other Republican's.
 - **The Speaker's own constituents** in Louisiana's 4th District are a
   separate case. He is their representative, so their posts ask him directly
   and tag his office accounts as a member (`@RepMikeJohnson`), not his Speaker
@@ -402,7 +411,7 @@ posts that mention the deadline.
 | `data/members.json` | Current members and their X, Facebook and Instagram accounts | [unitedstates/congress-legislators](https://github.com/unitedstates/congress-legislators), a volunteer-maintained public domain dataset of official accounts |
 | `data/zips/0.json` to `9.json` | ZIP code to congressional district | [us-zipcodes-congress](https://github.com/OpenSourceActivismTech/us-zipcodes-congress) `zccd.csv`, built from U.S. Census files for the 119th Congress |
 | `data/handle-overrides.json` | Staff corrections and additions, including the results of a cross-check against Quorum | Staff |
-| `data/campaign.json` | House cosponsors of the ASAP Act, the members of the two House committees, the 7 House leaders, and who each kind of representative is asked to urge | Congress.gov and the November 2026 post draft, kept up to date by staff |
+| `data/campaign.json` | House cosponsors of the ASAP Act, the members of the two House committees, the 6 House leaders, and who each kind of representative is asked to urge | Congress.gov and the November 2026 post draft, kept up to date by staff |
 
 All four were copied from ASAPsocials on December 2, 2026. A fix made in one
 repository does not reach the other, so keep them in step or pick one to

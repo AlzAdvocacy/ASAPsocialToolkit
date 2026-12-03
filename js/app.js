@@ -509,7 +509,8 @@ const leaderFor = (post) => (usesLeader(post) ? committeeLeaderFor(currentRep(),
 const tailored = (post) => tailorPost(post, currentRep(), social.campaign);
 /**
  * The House leader the post asks this representative to urge: the Speaker,
- * the Majority Leader or the Minority Leader, or null when the post names nobody.
+ * the Minority Leader, or their committee's Chair or Ranking Member, or null
+ * when the post names nobody.
  */
 const houseLeaderOf = (post) => (usesHouseLeader(tailored(post)) ? houseLeaderFor(currentRep(), social.campaign, social.data) : null);
 

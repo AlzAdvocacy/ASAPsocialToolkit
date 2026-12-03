@@ -492,9 +492,17 @@ try {
     assert.match(speaker.text, /@RepRyanZinke, please urge @SpeakerJohnson to include the #ASAPAct in the year-end package/);
     assert.match(speaker.tagged, /Rep\. Ryan K\. Zinke.*@RepRyanZinke.*Speaker Mike Johnson.*@SpeakerJohnson/);
     assert.match(speaker.how, /tags for Rep\. Ryan K\. Zinke and Speaker Mike Johnson/);
-    // NJ-7 is a Republican on Energy & Commerce: urge the Majority Leader.
-    assert.match((await preview('07023')).text, /@CongressmanKean, please urge Majority Leader @SteveScalise to include the #ASAPAct/);
-    // IL-13 is a Democrat: urge the Minority Leader.
+    // NJ-7 is a Republican on Energy & Commerce: urge that committee's Chair.
+    const chair = await preview('07023');
+    assert.match(chair.text, /@CongressmanKean, please urge Chair @RepGuthrie to include the #ASAPAct/);
+    assert.match(chair.tagged, /Chair Brett Guthrie.*@RepGuthrie/);
+    // MA-3 is a Democrat on Energy & Commerce: urge that committee's Ranking Member.
+    assert.match((await preview('01430')).text, /@RepLoriTrahan, please urge Ranking Member @FrankPallone to include the #ASAPAct/);
+    // VA-8 is a Democrat on Ways & Means, which has its own Ranking Member.
+    assert.match((await preview('22041')).text, /@RepDonBeyer, please urge Ranking Member @RepRichardNeal to include the #ASAPAct/);
+    // LA-1 is the Majority Leader, a Republican on neither committee: urge the Speaker.
+    assert.match((await preview('70005')).text, /@SteveScalise, please urge @SpeakerJohnson to include the #ASAPAct/);
+    // IL-13 is a Democrat on neither committee: urge the Minority Leader.
     const democrat = await preview('62701');
     assert.match(democrat.text, /@RepNikkiB, please urge Minority Leader @RepJeffries to include the #ASAPAct/);
     assert.match(democrat.tagged, /Minority Leader Hakeem S\. Jeffries.*@RepJeffries/);
@@ -509,13 +517,10 @@ try {
     assert.match(instagram.tagged, /Speaker Mike Johnson.*@speakermjohnson/);
     assert.match((await preview('62701', 'instagram')).text, /please urge Minority Leader @repjeffries to include/);
     assert.match((await preview('62701', 'facebook')).how, /Minority Leader Hakeem S\. Jeffries: pick the Page at facebook\.com\/RepJeffries/);
-    // NJ-6 is the Ranking Member of Energy & Commerce and LA-1 is the Majority
-    // Leader, so the ask goes straight to them.
-    for (const zip of ['07001', '70005']) {
-      const leader = await preview(zip);
-      assert.match(leader.text, /please include the #ASAPAct in the year-end package/);
-      assert.doesNotMatch(leader.text, /urge/);
-    }
+    // NJ-6 is the Ranking Member of Energy & Commerce, so the ask goes straight to him.
+    const leader = await preview('07001');
+    assert.match(leader.text, /please include the #ASAPAct in the year-end package/);
+    assert.doesNotMatch(leader.text, /urge/);
     // Before a ZIP code is entered there is nobody to name yet.
     const { ctx: c, page: p } = await open('2026-12-05T10:00:00-06:00');
     await p.locator('.thumb[data-thumb="asap-gap"]').click();

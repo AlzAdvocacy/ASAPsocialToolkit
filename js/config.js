@@ -64,4 +64,13 @@ export const CONFIG = {
   // The time of day suggested for the daily calendar reminder (24-hour clock).
   reminderHour: 9,
   reminderMinute: 0,
+
+  // ------------------------------------------------- posts for senators
+  // The offer, after an advocate posts, to send the same post to their
+  // senator on the Senate Finance Committee.
+  //   'on'       every advocate with a senator on the committee is offered it
+  //   'preview'  it shows only when the page address carries ?senate=preview,
+  //              so staff can try it on the live page while advocates see no change
+  //   'off'      nobody is offered it
+  senateOffer: 'preview',
 };

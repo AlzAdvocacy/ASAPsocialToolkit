@@ -530,8 +530,10 @@ try {
 
   // --------------------------------------------------------- priority senators
   await step('after posting, an advocate is offered the same post for their Senate Finance senator', async () => {
-    const visit = async (zip, post = 'asap-gap') => {
-      const { ctx: c, page: p, errors: e } = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=${zip}#post=${post}`, wait: '#post-modal[open] .pstep' });
+    // While the offer is in preview, it shows only on a link that carries ?senate=preview.
+    const flag = (await import('../js/config.js')).CONFIG.senateOffer === 'preview' ? '&senate=preview' : '';
+    const visit = async (zip, post = 'asap-gap', withFlag = true) => {
+      const { ctx: c, page: p, errors: e } = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=${zip}${withFlag ? flag : ''}#post=${post}`, wait: '#post-modal[open] .pstep' });
       return { c, p, e };
     };
     const share = async (p) => {
@@ -610,6 +612,20 @@ try {
     assert.equal(await vt.p.locator('[data-senators]').count(), 0);
     assert.equal(await text(vt.p, '#impact-num'), '3');
     await vt.c.close();
+
+    // The address keeps the preview flag when the pop-up closes, so the next post is offered it too.
+    if (flag) {
+      const kept = await visit('59001');
+      await kept.p.click('#modal-close');
+      assert.match(kept.p.url(), /senate=preview/);
+      await kept.c.close();
+      // Without the flag an advocate in the same place is offered nothing.
+      const plain = await visit('59001', 'asap-gap', false);
+      await share(plain.p);
+      assert.equal(await plain.p.locator('[data-senators]').count(), 0, 'no offer on the ordinary link');
+      assert.doesNotMatch(await text(plain.p, '#posted'), /Senator|Finance/);
+      await plain.c.close();
+    }
 
     // No senator on Finance (Illinois), a thank-you post (Massachusetts), and D.C.: no offer.
     for (const [zip, post] of [['62701', 'asap-gap'], ['01003', 'asap-thank-cosponsor'], ['20001', 'asap-gap']]) {

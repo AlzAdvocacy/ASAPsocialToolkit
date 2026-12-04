@@ -54,6 +54,10 @@ const params = new URLSearchParams(location.search);
 // so staff can check a day's extra credit ahead of time.
 const preview = isDayKey(params.get('preview')) ? params.get('preview') : null;
 
+// Whether the offer to post to a Senate Finance senator is switched on for
+// this visit: for everyone, or only on a staff preview link (?senate=preview).
+const SENATE_OFFER_ON = CONFIG.senateOffer === 'on' || (CONFIG.senateOffer === 'preview' && params.get('senate') === 'preview');
+
 let record = preview ? emptyState() : sanitize(readJson(RECORD_KEY, null));
 let prefs = cleanPrefs(preview ? {} : readJson(PREFS_KEY, {}));
 // Which posts this advocate has shared, where and on which day:
@@ -719,7 +723,7 @@ async function preparePng(url) {
 const sharedToday = (postId, platform) => shares[`${postId}:${platform}`] === today;
 
 /** The posts to offer for the advocate's priority senators: one ask per senator. */
-const senateAsks = () => senateAsksFor(social.delegation, social.campaign, social.data);
+const senateAsks = () => (SENATE_OFFER_ON ? senateAsksFor(social.delegation, social.campaign, social.data) : []);
 
 /** The name a Senate post is recorded under, apart from the post to the House. */
 const senateShareId = (post, ask) => `${post.id}--senate-${ask.key}`;

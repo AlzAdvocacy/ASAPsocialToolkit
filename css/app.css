@@ -671,6 +671,8 @@ kbd {
 }
 .modal--post .modal__body .posted p { margin: 0 0 var(--space-3); line-height: 1.5; }
 .posted .cheer__icon { width: 76px; height: 76px; margin-bottom: var(--space-3); }
+.posted__senate { margin: var(--space-4) 0 0; padding: var(--space-4); background: var(--alz-purple-05); border: 1px solid var(--alz-purple-25); border-radius: var(--radius-md); }
+.posted__senate .posted__sub { margin-top: 0; color: var(--alz-purple); }
 .posted__report { margin: var(--space-4) 0 0; padding: var(--space-3); background: #fff; border: 1px solid var(--alz-purple-25); border-radius: var(--radius-md); }
 .modal--post .modal__body .posted .posted__report p { margin: var(--space-2) 0 0; font-size: 0.875rem; }
 .posted__sub { font-size: 1.125rem; font-weight: var(--fw-extrabold); margin: var(--space-4) 0 var(--space-2); color: var(--text-strong); }

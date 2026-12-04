@@ -351,6 +351,37 @@ Things to confirm:
 
 Who qualifies for all of this is listed in `data/campaign.json`.
 
+## Posts for Priority Senators
+
+After an advocate shares a post that tags their representative, the thank-you
+screen can offer the same post for their senators. It is offered only to
+advocates who have a senator on the priority list, and only that senator (or
+both, if both are on it) is tagged. Nothing changes before the first post: the
+offer is one optional button at the end.
+
+- **The list** is `prioritySenators` in `data/campaign.json`. Each entry is a
+  senator's Bioguide ID, with their name and state so the list is readable.
+  **While the list is empty the offer never shows.**
+- **The wording** is the same post asked directly. Every post already carries
+  a direct wording (wording A, the one used when the representative is a
+  leader), so the Senate version reads "@SenatorExample, please include the
+  #ASAPAct in the year-end package" and names no House leader. No new copy
+  was written for it.
+- **The graphic** is the same one.
+- **Committee posts** hand over to the post for everyone on the same subject,
+  set by `senate` on the post in `data/posts.json`. The two thank-you posts
+  for House cosponsors have no Senate version.
+- **Who never sees it:** advocates with no senator on the list, advocates in
+  D.C. and the territories, and anyone who has not entered a ZIP code.
+- **Tags work as they do for the House.** X and Instagram tag the senator's
+  account when one is on file. On Facebook, LinkedIn and Bluesky the name is
+  written in and the advocate tags by hand.
+- **It fits.** Every Senate version fits X and Bluesky for every state's
+  senators, tagged together or alone. `npm test` checks this.
+- **Counting.** A post to a senator adds 1 to the advocate's tally like any
+  other post, and is recorded apart from the post to the House.
+- **The words** on the offer are under `posted` in `js/content.js`.
+
 ## Change the Words
 
 Open `js/content.js`. Every heading, button label, thank-you line, badge name

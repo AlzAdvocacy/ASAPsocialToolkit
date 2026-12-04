@@ -133,6 +133,13 @@ export const CONTENT = {
     everywhere: 'You shared this one everywhere!',
     another: 'Choose Another Post',
     back: 'Back to Today’s List',
+    // Offered after a post is shared, to advocates who have a senator on the
+    // priority list in data/campaign.json. n is how many of their senators are on it.
+    senateTitle: (n) => (n === 1 ? 'Now Your Senator' : 'Now Your Senators'),
+    senateText: (names, n) => `${names} ${n === 1 ? 'has' : 'have'} a say in the year-end package too. Send them this same post.`,
+    senateButton: (n) => (n === 1 ? 'Post to My Senator' : 'Post to My Senators'),
+    senateKicker: (n) => (n === 1 ? 'For Your Senator' : 'For Your Senators'),
+    senateNote: (names) => `This version of the post tags ${names}.`,
   },
 
   // Ready-to-send invitations. Adapted from the approved call sprint copy.

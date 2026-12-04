@@ -528,6 +528,105 @@ try {
     await c.close();
   });
 
+  // --------------------------------------------------------- priority senators
+  await step('after posting, an advocate with a priority senator is offered the same post for them', async () => {
+    // The shipped list may be empty, so this visit is given a list of its own:
+    // Sen. Durbin of Illinois is on it and Sen. Duckworth is not.
+    const withPriority = async (ids, zip, post = 'asap-gap') => {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, timezoneId: 'America/Chicago' });
+      await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+      const p = await ctx.newPage();
+      const errors = [];
+      p.on('pageerror', (e) => errors.push(e.message));
+      await p.route('**/data/campaign.json', async (route) => {
+        const campaign = JSON.parse(await readFile(path.join(ROOT, 'data', 'campaign.json'), 'utf8'));
+        campaign.prioritySenators = ids.map((id) => ({ id }));
+        await route.fulfill({ contentType: 'application/json', body: JSON.stringify(campaign) });
+      });
+      await p.clock.install({ time: new Date('2026-12-05T10:00:00-06:00') });
+      await p.goto(`${BASE}?zip=${zip}#post=${post}`);
+      await p.waitForSelector('#post-modal[open] .pstep');
+      return { ctx, p, errors };
+    };
+    const share = async (p) => {
+      await startSteps(p);
+      await p.click('[data-do="confirm"]');
+      await p.waitForSelector('#posted');
+    };
+
+    const { ctx: c, p, errors: e } = await withPriority(['D000563'], '62701');
+    // Nothing about senators until the post to the House is shared.
+    assert.equal(await p.locator('[data-senators]').count(), 0);
+    assert.match(await text(p, '.preview__text'), /@RepNikkiB, please urge Minority Leader @RepJeffries/);
+    await share(p);
+    assert.match(await text(p, '.posted__senate'), /Now Your Senator Sen\. Richard J\. Durbin has a say in the year-end package too\. Send them this same post\. Post to My Senator/);
+    assert.doesNotMatch(await text(p, '.posted__senate'), /Duckworth/);
+
+    // One click turns the same post to the senator: asked directly, no House leader named.
+    await p.click('[data-senators]');
+    await p.waitForSelector('#senate-note');
+    assert.equal(await text(p, '#modal-category'), 'For Your Senator');
+    assert.equal(await text(p, '#modal-title'), 'Lead with the gap');
+    assert.match(await text(p, '.preview__text'), /Only Congress can fix that\. @SenatorDurbin, please include the #ASAPAct in the year-end package\.$/);
+    assert.doesNotMatch(await text(p, '.preview__text'), /Jeffries|RepNikkiB|urge/);
+    assert.match(await text(p, '.tagging'), /Sen\. Richard J\. Durbin.*@SenatorDurbin/);
+    assert.doesNotMatch(await text(p, '.tagging'), /Budzinski|Jeffries/);
+    assert.match(await text(p, '#senate-note'), /This version of the post tags Sen\. Richard J\. Durbin\./);
+    assert.ok(decodeURIComponent(await p.getAttribute('[data-do="open"]', 'href')).includes('@SenatorDurbin, please include'));
+    assert.ok(await p.locator('[data-do="confirm"]').isDisabled(), 'it has not been posted yet');
+    assert.doesNotMatch(await text(p, '#tab-x'), /Shared/, 'the Senate version is counted on its own');
+
+    // Sharing it counts as another post, and the offer is not made twice.
+    await share(p);
+    assert.equal(await p.locator('[data-senators]').count(), 0);
+    assert.equal(await text(p, '#impact-num'), '2');
+    assert.deepEqual(await saved(p, 'asapToolkit.shares'), { 'asap-gap:x': '2026-12-05', 'asap-gap--senate:x': '2026-12-05' });
+    assert.match(await text(p, '#social-foot'), /2 posts today/);
+    // On Facebook the senator's name is written out for the advocate to tag.
+    await p.click('#posted [data-platform="facebook"]');
+    assert.match(await text(p, '.preview__text'), /Sen\. Richard J\. Durbin, please include the #ASAPAct/);
+    assert.deepEqual(e, []);
+    await c.close();
+
+    // Both senators on the list: one post tags them both.
+    const both = await withPriority(['D000563', 'D000622'], '62701');
+    await share(both.p);
+    assert.match(await text(both.p, '.posted__senate'), /Now Your Senators Sen\. Richard J\. Durbin and Sen\. Tammy Duckworth have a say.*Post to My Senators/);
+    await both.p.click('[data-senators]');
+    assert.match(await text(both.p, '.preview__text'), /@SenatorDurbin @SenDuckworth, please include the #ASAPAct/);
+    assert.equal(await text(both.p, '#modal-category'), 'For Your Senators');
+    await both.ctx.close();
+
+    // A committee post hands over to the post for everyone on the same subject.
+    const committee = await withPriority(['B001288'], '07023', 'asap-committee-gap');
+    await share(committee.p);
+    await committee.p.click('[data-senators]');
+    assert.equal(await text(committee.p, '#modal-title'), 'Lead with the gap');
+    assert.match(await text(committee.p, '.preview__text'), /@SenBooker, please include the #ASAPAct/);
+    assert.doesNotMatch(await text(committee.p, '.preview__text'), /Committee|Chair/);
+    await committee.ctx.close();
+
+    // No senator on the list, a thank-you post, and D.C.: no offer.
+    for (const [ids, zip, post] of [[['D000563'], '59901', 'asap-gap'], [['D000563'], '62701', 'asap-thank-cosponsor'], [['D000563'], '20001', 'asap-gap']]) {
+      const none = await withPriority(ids, zip, post);
+      await share(none.p);
+      assert.equal(await none.p.locator('[data-senators]').count(), 0, `${zip} ${post}`);
+      await none.ctx.close();
+    }
+  });
+
+  await step('with nobody on the priority list, senators are never mentioned', async () => {
+    const campaign = JSON.parse(await readFile(path.join(ROOT, 'data', 'campaign.json'), 'utf8'));
+    if (campaign.prioritySenators.length) return;
+    const { ctx: c, page: p } = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=62701#post=asap-gap`, wait: '#post-modal[open] .pstep' });
+    await startSteps(p);
+    await p.click('[data-do="confirm"]');
+    await p.waitForSelector('#posted');
+    assert.equal(await p.locator('[data-senators]').count(), 0);
+    assert.doesNotMatch(await text(p, '#posted'), /Senator/);
+    await c.close();
+  });
+
   // --------------------------------------------------------------- links
   await step('a link with ?zip= and #post= opens ready to go', async () => {
     const { ctx: c, page: p } = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=99501#post=asap-thank-cosponsor`, wait: '#post-modal[open] .pstep' });

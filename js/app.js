@@ -24,7 +24,7 @@ import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle 
 import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT } from './lib/posttext.js';
 import {
   indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor,
-  arrangePosts,
+  prioritySenatorsFor, directAsk, senatePostFor, arrangePosts,
 } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps } from './lib/platforms.js';
 import {
@@ -440,6 +440,7 @@ const widgetOf = (el) => (el.closest('[data-zip-slot]') ? 'modal' : 'card');
 
 /** Everything that changes when the advocate's members become known, or unknown again. */
 function delegationChanged() {
+  if (social.modal) social.modal.senate = null;
   renderZip();
   rebuildGallery();
   // The calls on the list are named for the advocate's own members.
@@ -519,16 +520,6 @@ function rendered(post, platform) {
   return renderPost(tailored(post), membersForPost(post), platform, { leader: leaderFor(post), houseLeader: houseLeaderOf(post) });
 }
 
-/** Everyone the post tags on a platform: the advocate's members, the committee leader on a committee post, and the House leader they are asked to urge. */
-function tagTargets(post, platform = 'x') {
-  // Read off the finished post, so the directions always match what the post says.
-  const seen = new Map();
-  for (const segment of rendered(post, platform).segments) {
-    if (segment.member && !seen.has(segment.member.id)) seen.set(segment.member.id, segment.member);
-  }
-  return [...seen.values()];
-}
-
 function segmentsHtml(segments) {
   return segments.map((s) => {
     if (s.placeholder) return `<mark class="tag tag--placeholder">${esc(s.text)}</mark>`;
@@ -540,6 +531,9 @@ function segmentsHtml(segments) {
 function imageSize(post) {
   return { width: Number(post.imageWidth) || 1080, height: Number(post.imageHeight) || 1080 };
 }
+
+/** "A", "A and B", "A, B and C" */
+const joinAnd = (parts) => (parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
 
 const platformNames = (keys) => {
   const names = PLATFORM_ORDER.filter((k) => keys.includes(k)).map((k) => PLATFORMS[k].name);
@@ -724,6 +718,45 @@ async function preparePng(url) {
 /** Counted today already? Each post counts once per platform per day. */
 const sharedToday = (postId, platform) => shares[`${postId}:${platform}`] === today;
 
+/** The advocate's senators who are on the priority list, if any. */
+const prioritySenators = () => prioritySenatorsFor(social.delegation, social.campaign);
+
+/**
+ * The pop-up shows a post in one of two versions: the one that tags the
+ * advocate's representative, or, after that is shared, the one re-aimed at
+ * their priority senators (m.senate holds those senators). The Senate version
+ * asks directly and names no House leader, and it is counted separately.
+ */
+function modalRendered(platform = social.modal.platform) {
+  const m = social.modal;
+  return m.senate ? renderPost(directAsk(m.post), m.senate.senators, platform) : rendered(m.post, platform);
+}
+function modalTargets(platform = social.modal.platform) {
+  const seen = new Map();
+  for (const segment of modalRendered(platform).segments) {
+    if (segment.member && !seen.has(segment.member.id)) seen.set(segment.member.id, segment.member);
+  }
+  return [...seen.values()];
+}
+/** The name a share is recorded under: the post's id, with "--senate" for the Senate version. */
+const shareIdOf = (m) => (m.senate ? `${m.post.id}--senate` : m.post.id);
+
+/** Turn the pop-up to the Senate version of the post just shared. */
+function postToSenators() {
+  const m = social.modal;
+  const senators = prioritySenators();
+  const post = m && senatePostFor(m.post, social.posts);
+  if (!m || m.senate || !senators.length || !post) return;
+  m.senate = { senators };
+  m.post = post;
+  m.cheer = null;
+  m.done = {};
+  m.engaged = new Set();
+  m.imageBlob = post.image ? preparePng(post.image) : null;
+  if (m.imageBlob) m.imageBlob.catch(() => {});
+  renderModal({ focusHow: true });
+}
+
 function openModal(postId, trigger) {
   const post = social.posts.find((p) => p.id === postId);
   if (!post || over) return;
@@ -778,7 +811,7 @@ function onModalClosed() {
 
 function renderPlatforms() {
   const m = social.modal;
-  const shared = sharedPlatformsFor(shares, m.post.id);
+  const shared = sharedPlatformsFor(shares, shareIdOf(m));
   $('#platforms').innerHTML = PLATFORM_ORDER.map((key) => {
     const p = PLATFORMS[key];
     const active = key === m.platform;
@@ -795,8 +828,8 @@ function renderPlatforms() {
 
 function renderPreview() {
   const m = social.modal;
-  const members = tagTargets(m.post, m.platform);
-  const { text, segments } = rendered(m.post, m.platform);
+  const members = modalTargets();
+  const { text, segments } = modalRendered();
   const name = PLATFORMS[m.platform].name;
 
   let meta = '';
@@ -849,7 +882,7 @@ function stepActionHtml(a, ctx) {
     return `<a class="${cls}" href="${esc(m.post.image)}" download="aim-${esc(m.post.id)}.${esc(ext)}" data-do="download-image">${icon('download', 18)}<span>${esc(a.label)}</span></a>`;
   }
   if (a.action === 'confirm') {
-    if (sharedToday(m.post.id, m.platform)) {
+    if (sharedToday(shareIdOf(m), m.platform)) {
       return `<button type="button" class="${cls}" disabled>${icon('check', 18)}<span>Counted. Thank You!</span></button>`;
     }
     const ready = m.engaged.has(m.platform);
@@ -869,7 +902,12 @@ function renderPosted({ focus } = {}) {
   const m = social.modal;
   const words = CONTENT.posted;
   const { total } = tally(record);
-  const others = PLATFORM_ORDER.filter((k) => !sharedToday(m.post.id, k));
+  const others = PLATFORM_ORDER.filter((k) => !sharedToday(shareIdOf(m), k));
+  // Once the post to the House is shared, offer it for the advocate's priority senators too.
+  const senators = m.senate ? [] : prioritySenators();
+  const senatePost = senators.length ? senatePostFor(m.post, social.posts) : null;
+  const offerSenate = Boolean(senatePost) && !sharedToday(`${senatePost.id}--senate`, m.platform);
+  const senateNames = joinAnd(senators.map(fullTitle));
   $('#modal-how').innerHTML = `
     <div class="posted" id="posted" tabindex="-1">
       <span class="cheer__icon">${icon(m.cheer.perfectNow ? 'trophy' : 'check', 44)}</span>
@@ -878,7 +916,12 @@ function renderPosted({ focus } = {}) {
       <p class="cheer__total"><strong>${total.toLocaleString('en-US')}</strong> ${esc(CONTENT.impact.totalLabel(total))} so far</p>
       ${newBadgesHtml(m.cheer.earned)}
       ${m.cheer.perfectNow ? `<p class="cheer__note">${esc(words.dayDone)}</p>` : ''}
-      ${CONFIG.reportUrl ? `<div class="posted__report">${reportButton('primary', 'md')}<p class="alz-hint">${esc(CONTENT.actions.social.reportHint)}</p></div>` : ''}
+      ${offerSenate ? `<div class="posted__senate">
+        <h4 class="posted__sub">${esc(words.senateTitle(senators.length))}</h4>
+        <p>${esc(words.senateText(senateNames, senators.length))}</p>
+        <button type="button" class="alz-btn alz-btn--donate alz-btn--md" data-senators data-fid="post-senators">${icon('social', 18)}<span>${esc(words.senateButton(senators.length))}</span></button>
+      </div>` : ''}
+      ${CONFIG.reportUrl ? `<div class="posted__report">${reportButton(offerSenate ? 'secondary' : 'primary', 'md')}<p class="alz-hint">${esc(CONTENT.actions.social.reportHint)}</p></div>` : ''}
       ${others.length ? `
         <h4 class="posted__sub">${esc(words.moreTitle)}</h4>
         <p>${esc(words.moreText)}</p>
@@ -906,8 +949,8 @@ function renderHow({ focus } = {}) {
     return;
   }
 
-  const members = tagTargets(m.post, m.platform);
-  const { text } = rendered(m.post, m.platform);
+  const members = modalTargets();
+  const { text } = modalRendered();
   const result = buildSteps({
     platform: m.platform,
     device: m.device,
@@ -918,8 +961,8 @@ function renderHow({ focus } = {}) {
   });
 
   const done = m.done[m.platform] || new Set();
-  const counted = sharedToday(m.post.id, m.platform);
-  const before = !counted && shares[`${m.post.id}:${m.platform}`];
+  const counted = sharedToday(shareIdOf(m), m.platform);
+  const before = !counted && shares[`${shareIdOf(m)}:${m.platform}`];
   const steps = result.steps.map((s, i) => `
       <li class="pstep${done.has(i) || (counted && s.final) ? ' is-done' : ''}${s.final ? ' pstep--final' : ''}" data-step="${i}">
         <span class="pstep__num" aria-hidden="true"><span class="pstep__n">${i + 1}</span>${icon('check', 18)}</span>
@@ -939,6 +982,7 @@ function renderHow({ focus } = {}) {
       </div>
     </div>
     <p class="how__summary">${esc(p.summary)}</p>
+    ${m.senate ? `<div class="alz-alert alz-alert--info" id="senate-note"><div>${esc(CONTENT.posted.senateNote(joinAnd(m.senate.senators.map(fullTitle)), m.senate.senators.length))}</div></div>` : ''}
     ${counted ? `<div class="alz-alert alz-alert--success"><div>You shared this post on ${esc(p.name)} today. Thank you! Try another platform to reach even more people.</div></div>` : ''}
     ${before ? `<div class="alz-alert alz-alert--info"><div>You shared this post on ${esc(p.name)} on ${esc(longDate(before))}. Posting it again is welcome, or pick a post you have not used yet.</div></div>` : ''}
     <ol class="psteps">${steps}</ol>
@@ -955,7 +999,7 @@ function renderHow({ focus } = {}) {
 
 function renderModal({ focusHow } = {}) {
   const m = social.modal;
-  $('#modal-category').textContent = m.post.category || '';
+  $('#modal-category').textContent = m.senate ? CONTENT.posted.senateKicker(m.senate.senators.length) : m.post.category || '';
   $('#modal-title').textContent = m.post.title;
   renderPlatforms();
   renderPreview();
@@ -1018,13 +1062,13 @@ async function copyImage() {
 /** "I Posted It!": check the post off, add it to the tally and say thank you. */
 function confirmShare() {
   const m = social.modal;
-  if (!m || sharedToday(m.post.id, m.platform)) return;
+  if (!m || sharedToday(shareIdOf(m), m.platform)) return;
   const before = record;
   // The first post of the day is the one on the checklist. Every post after
   // that still counts toward the tally.
   record = setDone(record, today, nextSocialId(record, today), true, { checklist: checklistIds() });
   saveRecord();
-  shares[`${m.post.id}:${m.platform}`] = today;
+  shares[`${shareIdOf(m)}:${m.platform}`] = today;
   saveShares();
 
   const earned = newBadges(before, record, today);
@@ -1052,7 +1096,7 @@ async function handleStepAction(el) {
   const action = el.dataset.do;
 
   if (action === 'copy-text') {
-    const { text } = rendered(m.post, m.platform);
+    const { text } = modalRendered();
     if (await copyText(text)) {
       flashLabel(el, 'Copied!');
       toast('Copied to your clipboard. Now paste it into your post.', 4500);
@@ -1568,6 +1612,8 @@ document.addEventListener('click', async (event) => {
     openModal(data.openPost, el);
 
   // ---- the pop-up with directions
+  } else if ('senators' in data && social.modal) {
+    postToSenators();
   } else if (data.platform && social.modal) {
     selectPlatform(data.platform);
   } else if (data.device && social.modal) {

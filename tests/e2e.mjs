@@ -637,6 +637,70 @@ try {
     }
   });
 
+  // ----------------------------------------- a district that posts to its senator
+  await step('California\'s 34th District posts to Sen. Schiff, and its representative is nowhere on the page', async () => {
+    const nowhere = async (p, where) => assert.doesNotMatch(await p.evaluate(() => document.body.innerText), /Gomez/i, where);
+
+    // 90033 lies wholly in the district.
+    const { ctx: c, page: p, errors: e } = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=90033`, wait: '.members' });
+    assert.match(await text(p, '#zip-box'), /Your Senator.*Sen\. Adam B\. Schiff.*U\.S\. Senate, California.*Tagged in every post/);
+    assert.equal(await p.locator('#zip-box .member').count(), 1);
+    assert.doesNotMatch(await text(p, '#zip-box'), /vacant|Padilla/);
+    // Only the posts for everyone, each asking the senator to urge leadership.
+    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 14');
+    await p.locator('.thumb[data-thumb="asap-gap"]').click();
+    assert.match(await text(p, '.slide__text'), /Only Congress can fix that\. @SenAdamSchiff, please urge leadership to include the #ASAPAct in the year-end package\.$/);
+    assert.match(await text(p, '.slide__badges'), /Tags your senator$/);
+    // The calls on the list are the two senators.
+    assert.match(await text(p, '#meter'), /0 of 6 done today/);
+    await p.click('[data-toggle="call"]');
+    assert.equal(await p.locator('.callrow').count(), 2);
+    assert.match(await text(p, '.calls'), /Sen\. Alex Padilla.*Sen\. Adam B\. Schiff/);
+    await nowhere(p, 'the page');
+
+    // The pop-up tags the senator alone, on every platform.
+    await p.click('[data-open-post]');
+    await p.waitForSelector('#post-modal[open] .pstep');
+    assert.match(await text(p, '.preview__text'), /@SenAdamSchiff, please urge leadership to include the #ASAPAct/);
+    assert.match(await text(p, '.tagging'), /^Tagging in this post ?Sen\. Adam B\. Schiff ?@SenAdamSchiff$/);
+    assert.ok(decodeURIComponent(await p.getAttribute('[data-do="open"]', 'href')).includes('@SenAdamSchiff, please urge leadership to include'));
+    for (const platform of ['facebook', 'linkedin', 'instagram', 'bluesky']) {
+      await p.click(`#tab-${platform}`);
+      assert.match(await text(p, '.preview__text'), /(Sen\. Adam B\. Schiff|@SenAdamSchiff), please urge leadership to include/, platform);
+      await nowhere(p, platform);
+    }
+    await p.click('#tab-x');
+    await startSteps(p);
+    await p.click('[data-do="confirm"]');
+    await p.waitForSelector('#posted');
+    assert.equal(await p.locator('[data-senators]').count(), 0, 'California has no senator on Finance');
+    await nowhere(p, 'the thank-you screen');
+    assert.deepEqual(e, []);
+    await c.close();
+
+    // 90004 is split between the 30th and the 34th, so the advocate is asked which.
+    const split = await open('2026-12-05T10:00:00-06:00');
+    await enterZip(split.page, '90004', '.zip__option');
+    assert.match(await text(split.page, '#zip-box'), /Sen\. Adam B\. Schiff California, District 34/);
+    await nowhere(split.page, 'the list of districts');
+    await split.page.locator('.zip__option', { hasText: 'District 34' }).click();
+    await split.page.waitForSelector('.members');
+    assert.match(await text(split.page, '#zip-box'), /Your Senator.*Sen\. Adam B\. Schiff/);
+    // Choosing the district next door works as it always did.
+    await split.page.click('[data-zip-reset]');
+    await enterZip(split.page, '90004', '.zip__option');
+    await split.page.locator('.zip__option', { hasText: 'District 30' }).click();
+    await split.page.waitForSelector('.members');
+    assert.match(await text(split.page, '#zip-box'), /Your Representative.*Rep\./);
+    await split.ctx.close();
+
+    // A link to a post written for House committee members does not open there.
+    const link = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=90033#post=asap-committee-gap`, wait: '.members' });
+    assert.ok(await link.page.locator('#post-modal').isHidden());
+    assert.match(await text(link.page, '#toast'), /written for a different Member of Congress/);
+    await link.ctx.close();
+  });
+
   // --------------------------------------------------------------- links
   await step('a link with ?zip= and #post= opens ready to go', async () => {
     const { ctx: c, page: p } = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=99501#post=asap-thank-cosponsor`, wait: '#post-modal[open] .pstep' });

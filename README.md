@@ -351,6 +351,32 @@ Things to confirm:
 
 Who qualifies for all of this is listed in `data/campaign.json`.
 
+## A District That Posts to Its Senator
+
+Advocates in California's 34th District post to Sen. Adam B. Schiff in place
+of their representative, Rep. Jimmy Gomez.
+
+- **The representative is not on the page.** His name and accounts are not
+  shown or tagged anywhere: not in the ZIP code result, not in the list of
+  districts for a split ZIP code, not in any post or its directions.
+- **Every post tags the senator alone** and asks him to urge leadership:
+  "@SenAdamSchiff, please urge leadership to include the #ASAPAct in the
+  year-end package." No leader is named or tagged.
+- **Only the 14 posts for everyone are shown.** The posts written for House
+  committee members and for cosponsors do not apply.
+- **It is set in `redirects` in `data/campaign.json`.** Take the entry out and
+  the district works like any other again. It also stops by itself if the seat
+  changes hands.
+- **What it does not change:** the member data file still lists him, because
+  the page needs the district to exist and a data rebuild would put him back.
+  The Quorum call and letter pages are separate systems. They look advocates
+  up by address and will still route this district to its representative.
+- **ZIP codes.** 3 ZIP codes lie wholly in the district. 31 more are split
+  with a neighboring district, and those advocates choose their district from
+  a short list, where the 34th is listed under the senator's name.
+- **The call check-offs** in this tool list the two senators for that
+  district and leave the representative out.
+
 ## Posts for Priority Senators
 
 After an advocate shares a post that tags their representative, the thank-you

@@ -24,7 +24,7 @@ import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle 
 import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT } from './lib/posttext.js';
 import {
   indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor,
-  senateAsksFor, senateWording, senatePostFor, arrangePosts,
+  senateAsksFor, senateWording, senatePostFor, applyRedirects, arrangePosts,
 } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps } from './lib/platforms.js';
 import {
@@ -362,7 +362,8 @@ function zipWidgetHtml(prefix, { heading = 'h4', inModal = false } = {}) {
     const senators = new Set(d.senators.map((m) => m.id));
     const rows = taggedMembers().map((m) =>
       memberRow(m, senators.has(m.id) ? `U.S. Senate, ${d.stateName}` : `U.S. House, ${districtLabel(social.data, d.state, d.district)}`));
-    const title = kind === 'house' && d.rep ? words.whoTitle.house : kind === 'senate' && d.senators.length ? words.whoTitle.senate : words.whoTitle.all;
+    const title = d.standIn ? words.whoTitle.standIn
+      : kind === 'house' && d.rep ? words.whoTitle.house : kind === 'senate' && d.senators.length ? words.whoTitle.senate : words.whoTitle.all;
     return `
       <${H} class="zip__title">${esc(title)}</${H}>
       <ul class="members">${rows.join('')}</ul>
@@ -377,8 +378,9 @@ function zipWidgetHtml(prefix, { heading = 'h4', inModal = false } = {}) {
   if (z.status === 'choose') {
     const options = z.options.map((o) => {
       const rep = social.data.states[o.state].rep[o.district];
+      const standIn = social.data.standIns && social.data.standIns[`${o.state}${o.district}`];
       return `<button type="button" class="zip__option" data-zip-option="${esc(o.state)}:${esc(o.district)}">
-        <strong>${rep ? esc(fullTitle(rep)) : 'Seat currently vacant'}</strong>
+        <strong>${standIn ? esc(fullTitle(standIn)) : rep ? esc(fullTitle(rep)) : 'Seat currently vacant'}</strong>
         <span>${esc(districtLabel(social.data, o.state, o.district))}</span>
       </button>`;
     });
@@ -618,7 +620,8 @@ function showSlide({ animate = false } = {}) {
   const media = post.image
     ? `<img class="slide__image" src="${esc(post.image)}" alt="${esc(post.imageAlt || '')}" width="${width}" height="${height}">`
     : `<div class="slide__own">${icon('camera', 34)}<strong>${esc(words.ownPhoto)}</strong><span>${esc(words.ownPhotoHint)}</span></div>`;
-  const kind = post.targets === 'senate' ? 'senate' : post.targets === 'house' ? 'house' : 'all';
+  const kind = social.delegation && social.delegation.standIn ? 'standIn'
+    : post.targets === 'senate' ? 'senate' : post.targets === 'house' ? 'house' : 'all';
 
   // While the posts change by themselves a screen reader is not interrupted;
   // once the advocate takes over, each post they turn to is read out.
@@ -1852,7 +1855,9 @@ async function loadSocial() {
       fetch('data/campaign.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
     ]);
     postsFile = posts;
-    social.data = members;
+    // Districts that post to a senator in place of their representative are set up here,
+    // so the representative is never shown or tagged anywhere on the page.
+    social.data = applyRedirects(members, campaign);
     social.campaign = campaign ? indexCampaign(campaign) : null;
   } catch {
     social.status = 'failed';

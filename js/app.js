@@ -24,7 +24,7 @@ import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle 
 import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT } from './lib/posttext.js';
 import {
   indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor,
-  prioritySenatorsFor, directAsk, senatePostFor, arrangePosts,
+  senateAsksFor, senateWording, senatePostFor, arrangePosts,
 } from './lib/audience.js';
 import { PLATFORMS, PLATFORM_ORDER, shareUrl, buildSteps } from './lib/platforms.js';
 import {
@@ -718,18 +718,23 @@ async function preparePng(url) {
 /** Counted today already? Each post counts once per platform per day. */
 const sharedToday = (postId, platform) => shares[`${postId}:${platform}`] === today;
 
-/** The advocate's senators who are on the priority list, if any. */
-const prioritySenators = () => prioritySenatorsFor(social.delegation, social.campaign);
+/** The posts to offer for the advocate's priority senators: one ask per senator. */
+const senateAsks = () => senateAsksFor(social.delegation, social.campaign, social.data);
+
+/** The name a Senate post is recorded under, apart from the post to the House. */
+const senateShareId = (post, ask) => `${post.id}--senate-${ask.key}`;
 
 /**
  * The pop-up shows a post in one of two versions: the one that tags the
- * advocate's representative, or, after that is shared, the one re-aimed at
- * their priority senators (m.senate holds those senators). The Senate version
- * asks directly and names no House leader, and it is counted separately.
+ * advocate's representative, or, after that is shared, the one for one of
+ * their priority senators (m.senate holds that ask). A senator on the
+ * committee is asked to urge its Chair or Ranking Member, who is tagged too.
+ * The Chair and the Ranking Member themselves are asked directly.
  */
 function modalRendered(platform = social.modal.platform) {
   const m = social.modal;
-  return m.senate ? renderPost(directAsk(m.post), m.senate.senators, platform) : rendered(m.post, platform);
+  if (!m.senate) return rendered(m.post, platform);
+  return renderPost(senateWording(m.post, m.senate), m.senate.senators, platform, { houseLeader: m.senate.leader || undefined });
 }
 function modalTargets(platform = social.modal.platform) {
   const seen = new Map();
@@ -738,21 +743,33 @@ function modalTargets(platform = social.modal.platform) {
   }
   return [...seen.values()];
 }
-/** The name a share is recorded under: the post's id, with "--senate" for the Senate version. */
-const shareIdOf = (m) => (m.senate ? `${m.post.id}--senate` : m.post.id);
+/** The name a share is recorded under: the post's id, or the Senate name for a Senate post. */
+const shareIdOf = (m) => (m.senate ? senateShareId(m.post, m.senate) : m.post.id);
 
-/** Turn the pop-up to the Senate version of the post just shared. */
+/**
+ * The next Senate post to offer once the post in the pop-up is shared:
+ * { post, ask } for the first priority senator who has not had it today on
+ * this platform, or null.
+ */
+function nextSenateOffer() {
+  const m = social.modal;
+  const post = m && senatePostFor(m.post, social.posts);
+  if (!post) return null;
+  const ask = senateAsks().find((a) => !sharedToday(senateShareId(post, a), m.platform));
+  return ask ? { post, ask } : null;
+}
+
+/** Turn the pop-up to the post for the next priority senator. */
 function postToSenators() {
   const m = social.modal;
-  const senators = prioritySenators();
-  const post = m && senatePostFor(m.post, social.posts);
-  if (!m || m.senate || !senators.length || !post) return;
-  m.senate = { senators };
-  m.post = post;
+  const offer = nextSenateOffer();
+  if (!m || !offer) return;
+  m.senate = offer.ask;
+  m.post = offer.post;
   m.cheer = null;
   m.done = {};
   m.engaged = new Set();
-  m.imageBlob = post.image ? preparePng(post.image) : null;
+  m.imageBlob = offer.post.image ? preparePng(offer.post.image) : null;
   if (m.imageBlob) m.imageBlob.catch(() => {});
   renderModal({ focusHow: true });
 }
@@ -903,11 +920,10 @@ function renderPosted({ focus } = {}) {
   const words = CONTENT.posted;
   const { total } = tally(record);
   const others = PLATFORM_ORDER.filter((k) => !sharedToday(shareIdOf(m), k));
-  // Once the post to the House is shared, offer it for the advocate's priority senators too.
-  const senators = m.senate ? [] : prioritySenators();
-  const senatePost = senators.length ? senatePostFor(m.post, social.posts) : null;
-  const offerSenate = Boolean(senatePost) && !sharedToday(`${senatePost.id}--senate`, m.platform);
-  const senateNames = joinAnd(senators.map(fullTitle));
+  // Once a post is shared, offer it for the advocate's next priority senator.
+  const offer = nextSenateOffer();
+  const offerSenate = Boolean(offer);
+  const senateName = offer ? fullTitle(offer.ask.senators[0]) : '';
   $('#modal-how').innerHTML = `
     <div class="posted" id="posted" tabindex="-1">
       <span class="cheer__icon">${icon(m.cheer.perfectNow ? 'trophy' : 'check', 44)}</span>
@@ -917,9 +933,9 @@ function renderPosted({ focus } = {}) {
       ${newBadgesHtml(m.cheer.earned)}
       ${m.cheer.perfectNow ? `<p class="cheer__note">${esc(words.dayDone)}</p>` : ''}
       ${offerSenate ? `<div class="posted__senate">
-        <h4 class="posted__sub">${esc(words.senateTitle(senators.length))}</h4>
-        <p>${esc(words.senateText(senateNames, senators.length))}</p>
-        <button type="button" class="alz-btn alz-btn--donate alz-btn--md" data-senators data-fid="post-senators">${icon('social', 18)}<span>${esc(words.senateButton(senators.length))}</span></button>
+        <h4 class="posted__sub">${esc(m.senate ? words.senateTitleNext : words.senateTitle)}</h4>
+        <p>${esc(words.senateText(senateName))}</p>
+        <button type="button" class="alz-btn alz-btn--donate alz-btn--md" data-senators data-fid="post-senators">${icon('social', 18)}<span>${esc(words.senateButton(senateName))}</span></button>
       </div>` : ''}
       ${CONFIG.reportUrl ? `<div class="posted__report">${reportButton(offerSenate ? 'secondary' : 'primary', 'md')}<p class="alz-hint">${esc(CONTENT.actions.social.reportHint)}</p></div>` : ''}
       ${others.length ? `
@@ -982,7 +998,7 @@ function renderHow({ focus } = {}) {
       </div>
     </div>
     <p class="how__summary">${esc(p.summary)}</p>
-    ${m.senate ? `<div class="alz-alert alz-alert--info" id="senate-note"><div>${esc(CONTENT.posted.senateNote(joinAnd(m.senate.senators.map(fullTitle)), m.senate.senators.length))}</div></div>` : ''}
+    ${m.senate ? `<div class="alz-alert alz-alert--info" id="senate-note"><div>${esc(CONTENT.posted.senateNote(joinAnd(members.map(fullTitle))))}</div></div>` : ''}
     ${counted ? `<div class="alz-alert alz-alert--success"><div>You shared this post on ${esc(p.name)} today. Thank you! Try another platform to reach even more people.</div></div>` : ''}
     ${before ? `<div class="alz-alert alz-alert--info"><div>You shared this post on ${esc(p.name)} on ${esc(longDate(before))}. Posting it again is welcome, or pick a post you have not used yet.</div></div>` : ''}
     <ol class="psteps">${steps}</ol>
@@ -999,7 +1015,7 @@ function renderHow({ focus } = {}) {
 
 function renderModal({ focusHow } = {}) {
   const m = social.modal;
-  $('#modal-category').textContent = m.senate ? CONTENT.posted.senateKicker(m.senate.senators.length) : m.post.category || '';
+  $('#modal-category').textContent = m.senate ? CONTENT.posted.senateKicker : m.post.category || '';
   $('#modal-title').textContent = m.post.title;
   renderPlatforms();
   renderPreview();

@@ -134,11 +134,13 @@ export const CONTENT = {
     another: 'Choose Another Post',
     back: 'Back to Today’s List',
     // Offered after a post is shared, to advocates who have a senator on the
-    // priority list in data/campaign.json. n is how many of their senators are on it.
-    senateTitle: (n) => (n === 1 ? 'Now Your Senator' : 'Now Your Senators'),
-    senateText: (names, n) => `${names} ${n === 1 ? 'has' : 'have'} a say in the year-end package too. Send them this same post.`,
-    senateButton: (n) => (n === 1 ? 'Post to My Senator' : 'Post to My Senators'),
-    senateKicker: (n) => (n === 1 ? 'For Your Senator' : 'For Your Senators'),
+    // Senate committee in data/campaign.json. One senator is offered at a
+    // time. "name" is that senator, as in "Sen. Jane Doe".
+    senateTitle: 'Now Your Senator',
+    senateTitleNext: 'Now Your Other Senator',
+    senateText: (name) => `${name} sits on the Senate Finance Committee, a key committee for the ASAP Act. Send them this same post.`,
+    senateButton: (name) => `Post to ${name}`,
+    senateKicker: 'For Your Senator',
     senateNote: (names) => `This version of the post tags ${names}.`,
   },
 

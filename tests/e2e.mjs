@@ -118,8 +118,8 @@ try {
 
   await step('the gallery shows 1 post at a time, with a placeholder until a ZIP code is entered', async () => {
     assert.equal(await page.locator('.slide').count(), 1);
-    assert.equal(await text(page, '#gallery-count'), 'Post 1 of 19');
-    assert.equal(await page.locator('.thumb').count(), 19);
+    assert.equal(await text(page, '#gallery-count'), 'Post 1 of 20');
+    assert.equal(await page.locator('.thumb').count(), 20);
     assert.match(await text(page, '.slide__text'), /\[your members of Congress\]/);
     assert.equal(await page.locator('.thumb.is-current').count(), 1);
     assert.equal(await page.locator('.members').count(), 0);
@@ -131,16 +131,16 @@ try {
   await step('the gallery turns to the next post by itself, and stops while the advocate is on it', async () => {
     const first = await currentPost(page);
     await page.clock.runFor(8500);
-    assert.equal(await text(page, '#gallery-count'), 'Post 2 of 19');
+    assert.equal(await text(page, '#gallery-count'), 'Post 2 of 20');
     assert.notEqual(await currentPost(page), first);
     assert.equal(await page.getAttribute('#gallery-stage', 'aria-live'), 'off');
     // Resting the pointer on the gallery holds it still.
     await page.hover('.slide__title');
     await page.clock.runFor(20000);
-    assert.equal(await text(page, '#gallery-count'), 'Post 2 of 19');
+    assert.equal(await text(page, '#gallery-count'), 'Post 2 of 20');
     await page.mouse.move(5, 5);
     await page.clock.runFor(8500);
-    assert.equal(await text(page, '#gallery-count'), 'Post 3 of 19');
+    assert.equal(await text(page, '#gallery-count'), 'Post 3 of 20');
   });
 
   await step('the pause button and the arrows put the advocate in charge', async () => {
@@ -150,28 +150,28 @@ try {
     await page.mouse.move(5, 5);
     await page.evaluate(() => document.activeElement.blur());
     await page.clock.runFor(20000);
-    assert.equal(await text(page, '#gallery-count'), 'Post 3 of 19');
+    assert.equal(await text(page, '#gallery-count'), 'Post 3 of 20');
     await page.click('[data-gallery-auto]');
     assert.equal(await text(page, '[data-gallery-auto]'), 'Pause');
 
     await page.click('[data-gallery-step="1"]');
-    assert.equal(await text(page, '#gallery-count'), 'Post 4 of 19');
+    assert.equal(await text(page, '#gallery-count'), 'Post 4 of 20');
     assert.equal(await text(page, '[data-gallery-auto]'), 'Play', 'turning by hand stops the rotation');
     assert.equal(await page.getAttribute('#gallery-stage', 'aria-live'), 'polite');
     await page.click('[data-gallery-step="-1"]');
     await page.click('[data-gallery-step="-1"]');
     await page.click('[data-gallery-step="-1"]');
     await page.click('[data-gallery-step="-1"]');
-    assert.equal(await text(page, '#gallery-count'), 'Post 19 of 19', 'the gallery goes round');
+    assert.equal(await text(page, '#gallery-count'), 'Post 20 of 20', 'the gallery goes round');
     await page.keyboard.press('ArrowRight');
-    assert.equal(await text(page, '#gallery-count'), 'Post 1 of 19');
+    assert.equal(await text(page, '#gallery-count'), 'Post 1 of 20');
     await page.locator('.thumb').nth(5).click();
-    assert.equal(await text(page, '#gallery-count'), 'Post 6 of 19');
+    assert.equal(await text(page, '#gallery-count'), 'Post 6 of 20');
     assert.equal(await page.locator('.thumb').nth(5).getAttribute('aria-current'), 'true');
     await page.evaluate(() => document.activeElement.blur());
     await page.mouse.move(5, 5);
     await page.clock.runFor(20000);
-    assert.equal(await text(page, '#gallery-count'), 'Post 6 of 19');
+    assert.equal(await text(page, '#gallery-count'), 'Post 6 of 20');
   });
 
   await step('a ZIP code tags the representative and brings in the posts written for them', async () => {
@@ -179,7 +179,7 @@ try {
     assert.equal(await page.locator('#zip-box .member').count(), 1);
     assert.match(await text(page, '#zip-box'), /Your Representative.*Rep\. Nikki Budzinski.*Illinois, District 13.*Tagged in every post/);
     // Rep. Budzinski cosponsors the bill, so the thank-you post joins and the gallery turns to it.
-    assert.match(await text(page, '#gallery-count'), /^Post \d+ of 20$/);
+    assert.match(await text(page, '#gallery-count'), /^Post \d+ of 21$/);
     assert.equal(await currentPost(page), 'asap-thank-cosponsor');
     assert.match(await text(page, '.slide__text'), /Thank you, @RepNikkiB, for cosponsoring/);
     assert.deepEqual(await saved(page, 'asapToolkit.me'), { zip: '62701', state: 'IL', district: '13' });
@@ -437,7 +437,7 @@ try {
     // Rep. Davis sits on Ways & Means as a Democrat, so the committee posts come first and tag the Ranking Member.
     await p.locator('.zip__option', { hasText: 'Danny K. Davis' }).click();
     await p.waitForSelector('.members');
-    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 24');
+    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 25');
     const first = await currentPost(p);
     assert.match(first, /^asap-committee-/);
     assert.match(await text(p, '.slide__text'), /@RepDannyDavis/);
@@ -447,7 +447,7 @@ try {
     }
     // Changing the ZIP code clears it everywhere.
     await p.click('[data-zip-reset]');
-    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 19');
+    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 20');
     assert.equal(await p.locator('.members').count(), 0);
     assert.equal(await saved(p, 'asapToolkit.me'), null);
     assert.deepEqual(e, []);
@@ -647,7 +647,7 @@ try {
     assert.equal(await p.locator('#zip-box .member').count(), 1);
     assert.doesNotMatch(await text(p, '#zip-box'), /vacant|Padilla/);
     // Only the posts for everyone, each asking the senator to urge leadership.
-    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 19');
+    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 20');
     await p.locator('.thumb[data-thumb="asap-gap"]').click();
     assert.match(await text(p, '.slide__text'), /Only Congress can fix that\. @SenAdamSchiff, please urge leadership to include the #ASAPAct in the year-end package\.$/);
     assert.match(await text(p, '.slide__badges'), /Tags your senator$/);
@@ -708,6 +708,54 @@ try {
     await c.close();
   });
 
+  await step('a quote post opens X with the quoted post, and a post made for X alone offers only X', async () => {
+    // Alaska: Rep. Begich. The post that quotes the AIM video is a quote post on X.
+    const { ctx: c, page: p, errors: e } = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=99501#post=asap-science-forward`, wait: '#post-modal[open] .pstep' });
+    assert.equal(await p.locator('#platforms [data-platform]').count(), 5, 'every platform is offered');
+    assert.match(await text(p, '.preview__text'), /^I join @joannepikedrph .* calling on @repnickbegich to ask leadership to include it/);
+    assert.match(await text(p, '#preview-quote'), /Quotes a post from @ALZIMPACT/);
+    assert.equal(await p.locator('.preview__image').count(), 0, 'the quoted post takes the place of the graphic');
+    assert.match(await text(p, '.preview__meta'), /^\d+ of 280 characters, counting the quoted post$/);
+    assert.ok(Number((await text(p, '.preview__meta')).split(' ')[0]) <= 280);
+    const link = new URL(await p.getAttribute('[data-do="open"]', 'href'));
+    assert.equal(link.searchParams.get('url'), 'https://x.com/ALZIMPACT/status/2128506612633489701');
+    assert.match(link.searchParams.get('text'), /@repnickbegich/);
+    assert.ok(!link.searchParams.get('text').includes('x.com'), 'the address is sent on its own');
+    assert.match(await text(p, '#modal-how'), /Check the quoted post/);
+    assert.equal(await p.locator('#modal-how [data-do="copy-image"], #modal-how [data-do="download-image"]').count(), 0, 'no picture steps on X');
+    // Everywhere else it is an ordinary post with its graphic and no quoted post.
+    await p.click('#tab-facebook');
+    assert.equal(await p.locator('#preview-quote').count(), 0);
+    assert.equal(await p.locator('.preview__image').count(), 1);
+    assert.match(await text(p, '.preview__text'), /^I.m a proud #ENDALZ advocate/);
+    assert.ok(await p.locator('#modal-how [data-do="download-image"]').count() > 0);
+    await p.click('#tab-bluesky');
+    assert.ok(!(await p.getAttribute('[data-do="open"]', 'href')).includes('ALZIMPACT'), 'Bluesky does not quote');
+    assert.doesNotMatch(await text(p, '.preview__text'), /joannepikedrph/);
+    assert.deepEqual(e, []);
+    await c.close();
+
+    // The post that quotes a fellow advocate is written for X alone.
+    const only = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}?zip=99501#post=asap-join-dalma`, wait: '#post-modal[open] .pstep' });
+    assert.deepEqual(await only.page.locator('#platforms [data-platform]').evaluateAll((els) => els.map((el) => el.dataset.platform)), ['x']);
+    assert.match(await text(only.page, '.preview__text'), /@dalma_riquelme in calling on @repnickbegich to ask leadership to include the #ASAPAct/);
+    assert.match(await text(only.page, '#preview-quote'), /Quotes a post from @dalma_riquelme/);
+    assert.equal(new URL(await only.page.getAttribute('[data-do="open"]', 'href')).searchParams.get('url'), 'https://x.com/dalma_riquelme/status/2127865938481414463');
+    // Once shared, no other platform is offered for it.
+    await only.page.click('[data-do="open"]');
+    await only.page.click('[data-do="confirm"]');
+    await only.page.waitForSelector('#posted');
+    assert.equal(await only.page.locator('#posted [data-platform]').count(), 0);
+    // The gallery says what it is before the advocate opens it.
+    await only.page.keyboard.press('Escape');
+    await only.page.waitForSelector('#post-modal:not([open])', { state: 'attached' });
+    await only.page.click('[data-thumb="asap-join-dalma"]');
+    assert.match(await text(only.page, '.slide'), /X only/);
+    assert.match(await text(only.page, '.slide__media'), /Quote Post on X/);
+    assert.deepEqual(only.errors, []);
+    await only.ctx.close();
+  });
+
   await step('a link to a post opens and asks for the ZIP code first', async () => {
     const { ctx: c, page: p } = await open('2026-12-05T10:00:00-06:00', { url: `${BASE}#post=asap-committee-gap`, wait: '#post-modal[open] [data-zip-slot]' });
     assert.match(await text(p, '#modal-how'), /First, Find your representative/);
@@ -715,7 +763,7 @@ try {
     await p.locator('#modal-zip').pressSequentially('59901');
     await p.waitForSelector('#post-modal:not([open])', { state: 'attached' });
     assert.match(await text(p, '#toast'), /written for a different Member of Congress/);
-    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 19');
+    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 20');
     await c.close();
   });
 
@@ -734,9 +782,9 @@ try {
     const { ctx: c, page: p } = await open('2026-12-05T10:00:00-06:00', { reducedMotion: 'reduce' });
     assert.equal(await p.locator('[data-gallery-auto]').count(), 0);
     await p.clock.runFor(30000);
-    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 19');
+    assert.equal(await text(p, '#gallery-count'), 'Post 1 of 20');
     await p.click('[data-gallery-step="1"]');
-    assert.equal(await text(p, '#gallery-count'), 'Post 2 of 19');
+    assert.equal(await text(p, '#gallery-count'), 'Post 2 of 20');
     await c.close();
   });
 
@@ -753,7 +801,7 @@ try {
     const at = await p.evaluate(() => window.scrollY);
     const height = await p.evaluate(() => document.documentElement.scrollHeight);
     await p.clock.runFor(41000);
-    assert.equal(await text(p, '#gallery-count'), 'Post 6 of 19');
+    assert.equal(await text(p, '#gallery-count'), 'Post 6 of 20');
     assert.equal(await p.evaluate(() => window.scrollY), at);
     assert.equal(await p.evaluate(() => document.documentElement.scrollHeight), height, 'every post takes the same room');
     await p.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));

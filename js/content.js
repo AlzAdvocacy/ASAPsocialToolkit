@@ -118,6 +118,13 @@ export const CONTENT = {
     empty: 'New posts are on the way. Please check back soon.',
     ownPhoto: 'Add Your Own Photo',
     ownPhotoHint: 'A picture of you or your family makes this post yours.',
+    // A quote post: the advocate's words go on top of somebody else's post on X.
+    quoteTitle: 'Quote Post on X',
+    quoteHint: (who) => `Your words go on top of a post from ${who}.`,
+    quoteFrom: (who) => `Quotes a post from ${who}.`,
+    quotePreview: 'That post shows under your words on X, so no picture is needed.',
+    quoteSee: 'See the post',
+    only: (platforms) => `${platforms} only`,
     tags: { house: 'Tags your representative', senate: 'Tags your senators', all: 'Tags all your Members of Congress', standIn: 'Tags your senator' },
     sharedOn: (platforms) => `You shared this on ${platforms}.`,
     notForYou: 'That post is written for a different Member of Congress. Here are the posts for yours.',

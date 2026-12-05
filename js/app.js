@@ -21,7 +21,9 @@ import { bonusForDay, statusLine } from './lib/daily.js';
 import { firstReminderDay, buildIcs, googleCalendarUrl } from './lib/ics.js';
 import { drawImpactCard, canvasToBlob } from './lib/sharecard.js';
 import { parseDistricts, delegationFor, districtLabel, targetMembers, fullTitle } from './lib/members.js';
-import { renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT } from './lib/posttext.js';
+import {
+  renderPost, xLength, X_LIMIT, blueskyLength, BLUESKY_LIMIT, QUOTE_ROOM, quoteFor, quoteAuthor, platformsFor, copyTextFor,
+} from './lib/posttext.js';
 import {
   indexCampaign, qualifies, isRestricted, tailorPost, usesLeader, committeeLeaderFor, usesHouseLeader, houseLeaderFor,
   senateAsksFor, senateWording, senatePostFor, applyRedirects, arrangePosts,
@@ -599,7 +601,7 @@ function renderGallery() {
     ${many ? `<ul class="gallery__thumbs" id="gallery-thumbs" aria-label="${esc(words.strip)}">${social.order.map((post, i) => {
     const thumb = thumbFor(post);
     return `<li><button type="button" class="thumb" data-gallery-go="${i}" data-thumb="${esc(post.id)}" data-fid="thumb-${esc(post.id)}">
-        ${thumb ? `<img src="${esc(thumb)}" alt="" width="64" height="64" loading="lazy">` : `<span class="thumb__own">${icon('camera', 24)}</span>`}
+        ${thumb ? `<img src="${esc(thumb)}" alt="" width="64" height="64" loading="lazy">` : `<span class="thumb__own">${quoteFor(post, 'x') ? platformIcon('x', 24) : icon('camera', 24)}</span>`}
         <span class="thumb__check">${icon('check', 14)}</span>
         <span class="visually-hidden" data-thumb-label></span>
       </button></li>`;
@@ -619,7 +621,9 @@ function showSlide({ animate = false } = {}) {
   const { width, height } = imageSize(post);
   const media = post.image
     ? `<img class="slide__image" src="${esc(post.image)}" alt="${esc(post.imageAlt || '')}" width="${width}" height="${height}">`
-    : `<div class="slide__own">${icon('camera', 34)}<strong>${esc(words.ownPhoto)}</strong><span>${esc(words.ownPhotoHint)}</span></div>`;
+    : quoteFor(post, 'x')
+      ? `<div class="slide__own">${platformIcon('x', 34)}<strong>${esc(words.quoteTitle)}</strong><span>${esc(words.quoteHint(quoteAuthor(quoteFor(post, 'x')) || 'another account'))}</span></div>`
+      : `<div class="slide__own">${icon('camera', 34)}<strong>${esc(words.ownPhoto)}</strong><span>${esc(words.ownPhotoHint)}</span></div>`;
   const kind = social.delegation && social.delegation.standIn ? 'standIn'
     : post.targets === 'senate' ? 'senate' : post.targets === 'house' ? 'house' : 'all';
 
@@ -633,6 +637,7 @@ function showSlide({ animate = false } = {}) {
         <div class="slide__badges">
           <span class="alz-badge alz-badge--purple">${esc(post.category || 'Post')}</span>
           <span class="alz-badge alz-badge--neutral">${esc(words.tags[kind])}</span>
+          ${platformsFor(post, PLATFORM_ORDER).length < PLATFORM_ORDER.length ? `<span class="alz-badge alz-badge--neutral" data-only>${esc(words.only(platformNames(platformsFor(post, PLATFORM_ORDER))))}</span>` : ''}
         </div>
         <h5 class="slide__title">${esc(post.title)}</h5>
         <p class="slide__text">${segmentsHtml(segments)}</p>
@@ -752,6 +757,12 @@ function modalTargets(platform = social.modal.platform) {
 }
 /** The name a share is recorded under: the post's id, or the Senate name for a Senate post. */
 const shareIdOf = (m) => (m.senate ? senateShareId(m.post, m.senate) : m.post.id);
+/** The platforms the post in the pop-up is offered on. A quote post made for X alone has only X. */
+const modalPlatforms = () => platformsFor(social.modal.post, PLATFORM_ORDER);
+/** The X post the post in the pop-up quotes on a platform, or null. */
+const modalQuote = (platform = social.modal.platform) => quoteFor(social.modal.post, platform);
+/** Who a quoted post is from, for the words on the page. */
+const quotedAccount = (quote) => quoteAuthor(quote) || 'another account';
 
 /**
  * The next Senate post to offer once the post in the pop-up is shared:
@@ -798,7 +809,7 @@ function openModal(postId, trigger) {
   }
   social.modal = {
     post,
-    platform: 'x',
+    platform: platformsFor(post, PLATFORM_ORDER)[0],
     device: IS_PHONE ? 'phone' : 'computer',
     done: {},
     engaged: new Set(),
@@ -836,7 +847,7 @@ function onModalClosed() {
 function renderPlatforms() {
   const m = social.modal;
   const shared = sharedPlatformsFor(shares, shareIdOf(m));
-  $('#platforms').innerHTML = PLATFORM_ORDER.map((key) => {
+  $('#platforms').innerHTML = modalPlatforms().map((key) => {
     const p = PLATFORMS[key];
     const active = key === m.platform;
     const done = shared.includes(key);
@@ -857,10 +868,12 @@ function renderPreview() {
   const name = PLATFORMS[m.platform].name;
 
   let meta = '';
+  const quote = modalQuote();
   if (m.platform === 'x') {
-    const length = xLength(text);
+    // The quoted post rides along as a link, which X counts too.
+    const length = xLength(text) + (quote ? QUOTE_ROOM : 0);
     const tooLong = length > X_LIMIT;
-    meta = `<p class="preview__meta${tooLong ? ' is-over' : ''}">${length} of ${X_LIMIT} characters${tooLong ? '. This is over the limit for standard X accounts, so trim a few words before you post.' : ''}</p>`;
+    meta = `<p class="preview__meta${tooLong ? ' is-over' : ''}">${length} of ${X_LIMIT} characters${quote ? ', counting the quoted post' : ''}${tooLong ? '. This is over the limit for standard X accounts, so trim a few words before you post.' : ''}</p>`;
   } else if (m.platform === 'bluesky') {
     const length = blueskyLength(text);
     const tooLong = length > BLUESKY_LIMIT;
@@ -886,7 +899,9 @@ function renderPreview() {
         <span class="preview__who"><strong>Your post on ${esc(name)}</strong><span>Preview</span></span>
       </div>
       <p class="preview__text">${segmentsHtml(segments)}</p>
-      ${m.post.image
+      ${quote
+    ? `<div class="preview__own-photo" id="preview-quote">${platformIcon('x', 28)}<p><strong>${esc(CONTENT.gallery.quoteFrom(quotedAccount(quote)))}</strong> ${esc(CONTENT.gallery.quotePreview)} <a href="${esc(quote)}" target="_blank" rel="noopener noreferrer">${esc(CONTENT.gallery.quoteSee)}</a></p></div>`
+    : m.post.image
     ? `<img class="preview__image" src="${esc(m.post.image)}" alt="${esc(m.post.imageAlt || '')}" width="${imageSize(m.post).width}" height="${imageSize(m.post).height}">`
     : `<div class="preview__own-photo">${icon('camera', 28)}<p><strong>Add a photo of your own.</strong> This post has no graphic, so a picture of you or your family goes here. The steps show you when to add it.</p></div>`}
     </div>
@@ -899,7 +914,7 @@ function stepActionHtml(a, ctx) {
   const variant = a.secondary ? 'alz-btn--secondary' : a.action === 'confirm' ? 'alz-btn--donate' : 'alz-btn--primary';
   const cls = `alz-btn ${variant} alz-btn--md pstep__btn`;
   if (a.action === 'open') {
-    return `<a class="${cls}" href="${esc(shareUrl(m.platform, ctx.text))}" target="_blank" rel="noopener noreferrer" data-do="open">${icon('external', 18)}<span>${esc(a.label)}</span></a>`;
+    return `<a class="${cls}" href="${esc(shareUrl(m.platform, ctx.text, modalQuote()))}" target="_blank" rel="noopener noreferrer" data-do="open">${icon('external', 18)}<span>${esc(a.label)}</span></a>`;
   }
   if (a.action === 'download-image') {
     const ext = (m.post.image.split('.').pop() || 'png').toLowerCase();
@@ -926,7 +941,7 @@ function renderPosted({ focus } = {}) {
   const m = social.modal;
   const words = CONTENT.posted;
   const { total } = tally(record);
-  const others = PLATFORM_ORDER.filter((k) => !sharedToday(shareIdOf(m), k));
+  const others = modalPlatforms().filter((k) => !sharedToday(shareIdOf(m), k));
   // Once a post is shared, offer it for the advocate's next priority senator.
   const offer = nextSenateOffer();
   const offerSenate = Boolean(offer);
@@ -974,13 +989,16 @@ function renderHow({ focus } = {}) {
 
   const members = modalTargets();
   const { text } = modalRendered();
+  // On X a quote post carries the quoted post where a picture would go.
+  const quote = modalQuote();
   const result = buildSteps({
     platform: m.platform,
     device: m.device,
-    hasImage: Boolean(m.post.image),
+    hasImage: Boolean(m.post.image) && !quote,
     canCopyImage: CAN_COPY_IMAGE,
     members,
     pasteKeys: PASTE_KEYS,
+    quote: quote ? quotedAccount(quote) : '',
   });
 
   const done = m.done[m.platform] || new Set();
@@ -1014,7 +1032,7 @@ function renderHow({ focus } = {}) {
       <p>If a new tab did not open, your browser may have blocked it. Allow pop-ups for this page and try again. You can also copy the post and open ${esc(p.name)} yourself.</p>
       <div class="pstep__actions">
         <button type="button" class="alz-btn alz-btn--secondary alz-btn--sm" data-do="copy-text" data-label="Copy Post Text">${icon('copy', 18)}<span>Copy Post Text</span></button>
-        ${m.post.image ? `<a class="alz-btn alz-btn--secondary alz-btn--sm" href="${esc(m.post.image)}" download="aim-${esc(m.post.id)}.${esc((m.post.image.split('.').pop() || 'png').toLowerCase())}" data-do="download-image">${icon('download', 18)}<span>Download Image</span></a>` : ''}
+        ${m.post.image && !quote ? `<a class="alz-btn alz-btn--secondary alz-btn--sm" href="${esc(m.post.image)}" download="aim-${esc(m.post.id)}.${esc((m.post.image.split('.').pop() || 'png').toLowerCase())}" data-do="download-image">${icon('download', 18)}<span>Download Image</span></a>` : ''}
       </div>
     </details>`;
   if (focus) focusTop($('#how-title'));
@@ -1120,7 +1138,7 @@ async function handleStepAction(el) {
 
   if (action === 'copy-text') {
     const { text } = modalRendered();
-    if (await copyText(text)) {
+    if (await copyText(copyTextFor(m.post, m.platform, text))) {
       flashLabel(el, 'Copied!');
       toast('Copied to your clipboard. Now paste it into your post.', 4500);
       markStep(el);
@@ -1782,13 +1800,14 @@ document.addEventListener('change', (event) => {
 $('#platforms').addEventListener('keydown', (event) => {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || !social.modal) return;
   event.preventDefault();
-  const i = PLATFORM_ORDER.indexOf(social.modal.platform);
+  const offered = modalPlatforms();
+  const i = offered.indexOf(social.modal.platform);
   let next = i;
-  if (event.key === 'ArrowRight') next = (i + 1) % PLATFORM_ORDER.length;
-  if (event.key === 'ArrowLeft') next = (i - 1 + PLATFORM_ORDER.length) % PLATFORM_ORDER.length;
+  if (event.key === 'ArrowRight') next = (i + 1) % offered.length;
+  if (event.key === 'ArrowLeft') next = (i - 1 + offered.length) % offered.length;
   if (event.key === 'Home') next = 0;
-  if (event.key === 'End') next = PLATFORM_ORDER.length - 1;
-  selectPlatform(PLATFORM_ORDER[next], { focusTab: true });
+  if (event.key === 'End') next = offered.length - 1;
+  selectPlatform(offered[next], { focusTab: true });
 });
 
 // Arrow keys also turn the gallery, from any of its buttons.
